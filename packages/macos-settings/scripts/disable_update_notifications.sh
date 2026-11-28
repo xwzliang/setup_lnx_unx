@@ -7,20 +7,18 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
 fi
 
 DEFER_UNTIL="${SETUP_DEFER_UNTIL:-2099-01-01 00:00:00 +0000}"
-WITH_SUDO=0
 RESTORE=0
 
 usage() {
     cat <<'EOF'
-Usage: disable_update_notifications.sh [--with-sudo] [--defer-until DATE] [--restore]
+Usage: disable_update_notifications.sh [--defer-until DATE] [--restore]
 
 Suppresses macOS software update popup notification banners (including
 insufficient-space auto-download alerts), disables SoftwareUpdateNotification in
-Notification Center preferences, and clears the System Settings attention badge.
+Notification Center preferences, clears the System Settings attention badge,
+and disables system-wide automatic update checks and downloads via sudo.
 
 Options:
-  --with-sudo          Also disable system-wide background update checks and
-                       downloads via sudo (softwareupdate --schedule off).
   --defer-until DATE   Timestamp passed to UserNotificationDate and
                        MajorOSUserNotificationDate (default: 2099-01-01 00:00:00 +0000).
   --restore            Re-enable SoftwareUpdateNotificationManager, restore
@@ -31,10 +29,6 @@ EOF
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --with-sudo)
-            WITH_SUDO=1
-            shift
-            ;;
         --defer-until)
             [[ $# -ge 2 ]] || { echo "Missing value for --defer-until" >&2; exit 2; }
             DEFER_UNTIL="$2"
@@ -125,6 +119,7 @@ if [[ $RESTORE -eq 1 ]]; then
         killall "$proc" 2>/dev/null || true
     done
     echo "Restored macOS software update notification defaults and agent."
+    echo "Please restart your Mac for all changes to take full effect."
     exit 0
 fi
 
@@ -136,7 +131,7 @@ update_ncprefs disable
 
 if command -v launchctl >/dev/null 2>&1; then
     if launchctl disable "$LAUNCH_TARGET" 2>/dev/null; then
-        echo "Disabled launchd agent for future logins: $LAUNCH_TARGET"
+        echo "Disabled launchd agent: $LAUNCH_TARGET"
     else
         echo "Warning: unable to disable $LAUNCH_TARGET via launchctl." >&2
     fi
@@ -189,15 +184,7 @@ apply_system_softwareupdate_prefs() {
     echo "Disabled system-wide automatic update checking and background downloads."
 }
 
-if [[ ${EUID:-$(id -u)} -eq 0 ]] || sudo -n true 2>/dev/null || [[ $WITH_SUDO -eq 1 ]]; then
-    apply_system_softwareupdate_prefs
-else
-    echo "Note: skipped system-wide /Library/Preferences/com.apple.SoftwareUpdate changes (sudo requires a password)."
-    echo "To also stop background update downloads (e.g. insufficient-space checks), run:"
-    echo "  sudo softwareupdate --schedule off"
-    echo "  sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticCheckEnabled -bool false"
-    echo "  sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -bool false"
-fi
+apply_system_softwareupdate_prefs
 
 pkill -KILL -f "/SoftwareUpdateNotificationManager.app/Contents/MacOS/SoftwareUpdateNotificationManager" 2>/dev/null || true
 for proc in usernoted NotificationCenter Dock; do
@@ -205,3 +192,4 @@ for proc in usernoted NotificationCenter Dock; do
 done
 
 echo "Done. Refreshed notification and Dock services."
+echo "Please restart your Mac for all changes to take full effect."

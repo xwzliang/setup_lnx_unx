@@ -11,7 +11,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "packages/macos-settings/scripts/
 
 
 class DisableUpdateNotificationsTests(unittest.TestCase):
-    def _create_shims(self, root: Path, *, os_name: str = "Darwin", sudo_non_interactive: bool = False) -> Path:
+    def _create_shims(self, root: Path, *, os_name: str = "Darwin") -> Path:
         bindir = root / "bin"
         bindir.mkdir(exist_ok=True)
         log = root / "commands.log"
@@ -27,10 +27,7 @@ class DisableUpdateNotificationsTests(unittest.TestCase):
         write_shim("pkill", f'printf "pkill %s\\n" "$*" >> "{log}"')
         write_shim("launchctl", f'printf "launchctl %s\\n" "$*" >> "{log}"')
         write_shim("softwareupdate", f'printf "softwareupdate %s\\n" "$*" >> "{log}"')
-        if sudo_non_interactive:
-            write_shim("sudo", f'if [ "$1" = "-n" ]; then exit 0; fi\nprintf "sudo %s\\n" "$*" >> "{log}"\n"$@"')
-        else:
-            write_shim("sudo", f'if [ "$1" = "-n" ]; then exit 1; fi\nprintf "sudo %s\\n" "$*" >> "{log}"\n"$@"')
+        write_shim("sudo", f'printf "sudo %s\\n" "$*" >> "{log}"\n"$@"')
 
         defaults = bindir / "defaults"
         defaults.write_text(f'''#!{sys.executable}
@@ -57,7 +54,7 @@ elif cmd == "import":
         defaults.chmod(0o755)
         return log
 
-    def test_defers_notifications_disables_ncprefs_and_clears_update_badge(self):
+    def test_suppresses_notifications_runs_sudo_by_default_and_prompts_restart(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             home = root / "home"
@@ -90,22 +87,24 @@ elif cmd == "import":
                     ]
                 }, fh)
 
-            log = self._create_shims(root, sudo_non_interactive=False)
+            log = self._create_shims(root)
             env = dict(os.environ, HOME=str(home), PATH=f"{root / 'bin'}:/usr/bin:/bin")
             result = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True)
 
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("skipped system-wide", result.stdout)
+            self.assertIn("restart your Mac", result.stdout)
             lines = log.read_text().splitlines()
             self.assertIn("defaults write com.apple.SoftwareUpdate UserNotificationDate -date 2099-01-01 00:00:00 +0000", lines)
             self.assertIn("defaults write com.apple.SoftwareUpdate MajorOSUserNotificationDate -date 2099-01-01 00:00:00 +0000", lines)
             self.assertTrue(any(line.startswith("launchctl disable gui/") and line.endswith("/com.apple.SoftwareUpdateNotificationManager") for line in lines))
             self.assertTrue(any(line.startswith("launchctl bootout gui/") and line.endswith("/com.apple.SoftwareUpdateNotificationManager") for line in lines))
+            self.assertIn("sudo softwareupdate --schedule off", lines)
+            self.assertIn("sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticCheckEnabled -bool false", lines)
+            self.assertIn("sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -bool false", lines)
             self.assertIn("pkill -KILL -f /SoftwareUpdateNotificationManager.app/Contents/MacOS/SoftwareUpdateNotificationManager", lines)
             self.assertIn("killall usernoted", lines)
             self.assertIn("killall NotificationCenter", lines)
             self.assertIn("killall Dock", lines)
-            self.assertFalse(any(line.startswith("sudo ") for line in lines))
 
             updated = plistlib.loads(sys_prefs.read_bytes())
             self.assertEqual(updated["AttentionPrefBundleIDs"], {"com.apple.unrelated.setting": 1})
@@ -119,19 +118,20 @@ elif cmd == "import":
 
             restore = subprocess.run(["bash", str(SCRIPT), "--restore"], env=env, capture_output=True, text=True)
             self.assertEqual(restore.returncode, 0, restore.stderr)
+            self.assertIn("restart your Mac", restore.stdout)
             restored_nc = plistlib.loads(ncprefs.read_bytes())
             self.assertEqual(restored_nc["apps"][0]["auth"], 7)
             self.assertEqual(restored_nc["apps"][0]["flags"] & 0x03000017, 0x03000017)
 
-    def test_with_sudo_flag_disables_automatic_check_and_download(self):
+    def test_custom_defer_until_date(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             home = root / "home"
             home.mkdir()
-            log = self._create_shims(root, sudo_non_interactive=False)
+            log = self._create_shims(root)
             env = dict(os.environ, HOME=str(home), PATH=f"{root / 'bin'}:/usr/bin:/bin")
             result = subprocess.run(
-                ["bash", str(SCRIPT), "--with-sudo", "--defer-until", "2040-01-01 00:00:00 +0000"],
+                ["bash", str(SCRIPT), "--defer-until", "2040-01-01 00:00:00 +0000"],
                 env=env,
                 capture_output=True,
                 text=True,
@@ -140,9 +140,7 @@ elif cmd == "import":
             self.assertEqual(result.returncode, 0, result.stderr)
             lines = log.read_text().splitlines()
             self.assertIn("defaults write com.apple.SoftwareUpdate UserNotificationDate -date 2040-01-01 00:00:00 +0000", lines)
-            self.assertIn("sudo softwareupdate --schedule off", lines)
-            self.assertIn("sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticCheckEnabled -bool false", lines)
-            self.assertIn("sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticDownload -bool false", lines)
+            self.assertIn("defaults write com.apple.SoftwareUpdate MajorOSUserNotificationDate -date 2040-01-01 00:00:00 +0000", lines)
 
     def test_rejects_non_macos_and_unknown_options(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -154,7 +152,7 @@ elif cmd == "import":
             self.assertIn("only supports macOS", non_mac.stderr)
 
             self._create_shims(root, os_name="Darwin")
-            bad_opt = subprocess.run(["bash", str(SCRIPT), "--bogus"], env=env, capture_output=True, text=True)
+            bad_opt = subprocess.run(["bash", str(SCRIPT), "--with-sudo"], env=env, capture_output=True, text=True)
             self.assertEqual(bad_opt.returncode, 2)
             self.assertIn("Unknown argument", bad_opt.stderr)
 

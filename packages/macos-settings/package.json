@@ -15,7 +15,7 @@
       "os": [
         "macos"
       ],
-      "note": "Suppresses macOS update notification banners via user SoftwareUpdate defaults and clears the System Settings update attention badge; pass --with-sudo to also disable system-wide automatic update checks."
+      "note": "Suppresses macOS update notification banners, clears the System Settings badge, and disables system-wide automatic update checks/downloads using sudo; restart your Mac afterward."
     }
   ],
   "recipes": {
@@ -39,9 +39,10 @@
       "script": "packages/macos-settings/scripts/disable_update_notifications.sh",
       "interpreter": "bash",
       "description": "Disable macOS update popup notifications",
-      "effects": "Defers UserNotificationDate and MajorOSUserNotificationDate in com.apple.SoftwareUpdate, disables _SYSTEM_CENTER_:com.apple.SoftwareUpdateNotification in com.apple.ncprefs, disables SoftwareUpdateNotificationManager via launchctl, removes Software Update attention badges from System Settings, optionally disables system-wide automatic update checks when elevated, and restarts notification/Dock services.",
+      "effects": "Defers UserNotificationDate and MajorOSUserNotificationDate in com.apple.SoftwareUpdate, disables _SYSTEM_CENTER_:com.apple.SoftwareUpdateNotification in com.apple.ncprefs, disables SoftwareUpdateNotificationManager via launchctl, removes Software Update attention badges from System Settings, disables system-wide automatic update checks and background downloads via sudo, and restarts notification/Dock services. Restart your Mac afterward.",
       "requires": [
-        "defaults"
+        "defaults",
+        "sudo"
       ],
       "parameters": {
         "DEFER_UNTIL": {
