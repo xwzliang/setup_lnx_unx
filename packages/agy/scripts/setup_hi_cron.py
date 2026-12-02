@@ -10,9 +10,32 @@ import subprocess
 import sys
 import tempfile
 
+from hi_runner import account_environment
+
 BEGIN = b"# BEGIN agy-hi-cron"
 END = b"# END agy-hi-cron"
 MODEL = "gemini-4-hydrogen-low"
+INSTALL_URL = "https://antigravity.google/cli/install.sh"
+
+
+def find_or_install_agy():
+    user_bin = Path.home() / ".local/bin"
+    search_path = os.pathsep.join([os.environ.get("PATH", os.defpath), str(user_bin)])
+    agy = shutil.which("agy", path=search_path)
+    if agy:
+        return os.path.abspath(agy)  # Preserve the active launcher, including wrappers.
+
+    if not shutil.which("curl") or not shutil.which("bash"):
+        raise SystemExit("Installing the Antigravity CLI requires curl and bash.")
+    print("Installing the Antigravity CLI with Google's installer...", flush=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        installer = Path(tmp) / "install.sh"
+        subprocess.run(["curl", "-fsSL", "-o", installer, INSTALL_URL], check=True)
+        subprocess.run(["bash", installer, "-d", user_bin], check=True)
+    agy = shutil.which("agy", path=search_path)
+    if not agy:
+        raise SystemExit(f"The installer finished but agy was not found on PATH or in {user_bin}.")
+    return os.path.abspath(agy)
 
 
 def read_crontab():
@@ -49,21 +72,39 @@ def update_block(before, command):
     return preserved + b"\n".join([BEGIN, *jobs, END, b""])
 
 
+def check_account(agy):
+    def models():
+        return subprocess.run([agy, "models"], env=account_environment(), capture_output=True,
+                              text=True, stdin=subprocess.DEVNULL)
+
+    result = models()
+    if result.returncode == 0 and MODEL in result.stdout.split():
+        return
+    message = (result.stdout + result.stderr).lower()
+    needs_login = any(word in message for word in ("sign in", "log in", "not logged in", "unauthenticated"))
+    if needs_login and sys.stdin.isatty() and sys.stdout.isatty():
+        print("Sign in to Antigravity, then exit agy to finish scheduling.", flush=True)
+        subprocess.run([agy], check=True)
+        result = models()
+        if result.returncode == 0 and MODEL in result.stdout.split():
+            return
+    cli = shlex.quote(agy)
+    raise SystemExit(f"Could not verify {MODEL} with the saved account. Unlock your keyring or run "
+                     f"{cli} to sign in, check {cli} models, then rerun setup.")
+
+
 def install():
     os.umask(0o077)
-    agy = shutil.which("agy")
-    if not agy or not shutil.which("crontab"):
-        raise SystemExit("Install the agy CLI and crontab before running setup.")
-    agy = os.path.abspath(agy)  # Keep the active launcher, including SSH wrappers.
+    if not shutil.which("crontab"):
+        raise SystemExit("Install crontab before running setup.")
+    agy = find_or_install_agy()
     directory = Path.home() / ".local/share/agy-hi-cron"
     runner = directory / "run.py"
     command = shlex.join([sys.executable, str(runner), agy, MODEL])
     if any(char in command for char in "%\r\n"):
         raise SystemExit("Cron command paths cannot contain percent signs or newlines.")
 
-    models = subprocess.run([agy, "models"], stdout=subprocess.PIPE, text=True)
-    if models.returncode or MODEL not in models.stdout.split():
-        raise SystemExit(f"Run agy to sign in, then confirm 'agy models' lists {MODEL}.")
+    check_account(agy)
 
     before = read_crontab()
     after = update_block(before, os.fsencode(command))

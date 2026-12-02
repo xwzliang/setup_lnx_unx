@@ -77,6 +77,52 @@ exit "${TEST_RESULT:-0}"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.directory / 'crontab.before-first-install').read_bytes(), b'')
 
+    def test_installs_missing_cli_and_reuses_it_outside_path(self):
+        (self.home / 'agy').rename(self.home / 'fake-cli')
+        self.executable('curl', '''
+[ "$1" = -fsSL ] && [ "$2" = -o ] &&
+    [ "$4" = https://antigravity.google/cli/install.sh ] || exit 1
+cat > "$3" <<'INSTALLER'
+[ "$#" = 2 ] && [ "$1" = -d ] && [ "$2" = "$HOME/.local/bin" ] || exit 1
+mkdir -p "$2"
+cp "$HOME/fake-cli" "$2/agy"
+INSTALLER
+''')
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('.local/bin/agy', self.crontab.read_text())
+        self.executable('curl', 'exit 1')
+        self.assertEqual(self.install().returncode, 0)
+
+    def test_download_failure_preserves_existing_schedule(self):
+        (self.home / 'agy').unlink()
+        self.executable('curl', 'exit 22')
+        self.crontab.write_bytes(CODEX_JOB)
+        self.assertNotEqual(self.install().returncode, 0)
+        self.assertEqual(self.crontab.read_bytes(), CODEX_JOB)
+
+    def test_reuses_saved_account_for_setup_and_scheduled_run(self):
+        # Simulate a CLI that can see its saved profile only in local keyring mode.
+        self.executable('agy', '''
+[ -z "$SSH_CONNECTION$SSH_CLIENT$SSH_TTY" ] && [ -f "$HOME/saved-profile" ] || {
+    echo 'Please sign in to view available models' >&2; exit 1;
+}
+case "$1" in
+    models) echo gemini-4-hydrogen-low ;;
+    --model) echo hi ;;
+    *) exit 8 ;;
+esac
+''')
+        self.env.update(SSH_CONNECTION='remote', SSH_CLIENT='client', SSH_TTY='tty')
+        self.assertNotEqual(self.install().returncode, 0)
+        self.assertFalse(self.crontab.exists())
+        (self.home / 'saved-profile').touch()
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        job = self.crontab.read_text().splitlines()[1].split(' ', 5)[5]
+        subprocess.run(shlex.split(job), env=self.env, check=True)
+        self.assertIn('\nhi\n', (self.directory / 'latest.log').read_text())
+
     def test_read_failure_and_unclosed_marker_preserve_crontab(self):
         before = CODEX_JOB + b'# BEGIN agy-hi-cron\nmanual-job\n'
         self.crontab.write_bytes(before)

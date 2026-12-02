@@ -8,6 +8,18 @@ import subprocess
 import sys
 
 
+def account_environment():
+    # Use agy's local keyring lookup even when setup was started over SSH.
+    env = os.environ.copy()
+    for key in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"):
+        env.pop(key, None)
+    if sys.platform.startswith("linux"):
+        bus = Path(f"/run/user/{os.getuid()}/bus")
+        if bus.is_socket():
+            env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={bus}"
+    return env
+
+
 def run(agy, model):
     os.umask(0o077)
     directory = Path(__file__).resolve().parent
@@ -32,7 +44,7 @@ def run(agy, model):
                      "Reply only hi. Do not use tools."],
                     cwd=directory / "work", stdin=subprocess.DEVNULL,
                     stdout=log, stderr=subprocess.STDOUT,
-                    env={**os.environ, "PATH": os.pathsep.join(
+                    env={**account_environment(), "PATH": os.pathsep.join(
                         [os.path.dirname(agy), "/usr/local/bin", "/opt/homebrew/bin", os.defpath]
                     )},
                 )

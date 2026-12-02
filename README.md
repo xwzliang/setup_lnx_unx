@@ -183,7 +183,13 @@ data disk, authenticated Samba, and the large-copy memory fix. See the
 ./setup install antigravity-app --apply         # install for the current user
 ```
 
-The greeting recipe requires a signed-in `agy` CLI and a running cron service.
+The greeting recipe uses the active `agy` launcher or an existing copy in
+`~/.local/bin`. If neither exists, it downloads and runs Google's CLI installer
+using `curl` and `bash`. Setup and cron use the current user's saved Antigravity
+account through the macOS Keychain or the Linux desktop keyring. The keyring
+must be accessible at run time. If the CLI asks for sign-in during interactive
+setup, complete it and exit `agy` to continue. The schedule requires a running
+cron service.
 It checks that `agy models` lists `gemini-4-hydrogen-low`, then schedules a
 one-word `hi` at 05:00, 10:05, and 15:10 in the system timezone, alongside
 any existing Codex jobs. Each run writes its response and exit status to
