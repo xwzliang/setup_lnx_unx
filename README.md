@@ -193,8 +193,15 @@ cron service.
 It checks that `agy models` lists `gemini-4-hydrogen-low`, then schedules a
 one-word `hi` at 05:00, 10:05, and 15:10 in the system timezone, alongside
 any existing Codex jobs. Each run writes its response and exit status to
-`~/.local/share/agy-hi-cron/latest.log`. To stop the greetings, remove the
-`# BEGIN agy-hi-cron` through `# END agy-hi-cron` block with `crontab -e`.
+`~/.local/share/agy-hi-cron/latest.log`.
+
+To stop either greeting schedule, run its command below. Each command removes
+that job's crontab entries and keeps its runner and logs.
+
+```sh
+./setup configure agy --recipe setup-hi-cron --apply -- --remove
+./setup configure codex-cron --apply -- --remove
+```
 
 The CLI updater uses the active `agy` launcher, including an existing SSH wrapper.
 The desktop installer uses the [official Linux archive](https://antigravity.google/docs/getting-started),

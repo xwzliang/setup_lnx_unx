@@ -8,6 +8,7 @@ import unittest
 
 
 INSTALLER = Path(__file__).resolve().parents[1] / 'packages/agy/scripts/setup_hi_cron.py'
+CODEX_INSTALLER = Path(__file__).resolve().parents[1] / 'packages/codex-cron/scripts/workflows/setup_codex_hi_cron.sh'
 CODEX_JOB = b'# BEGIN codex-hi-cron\n0 5 * * * codex-greeting\n# END codex-hi-cron\n'
 
 
@@ -24,8 +25,7 @@ if [ "$1" = -l ]; then
     if [ -f "$HOME/installed" ]; then cat "$HOME/installed"; exit; fi
     echo "crontab: no crontab for tester" >&2; exit 1
 fi
-[ "$1" = - ] || exit 2
-cat > "$HOME/installed"
+if [ "$1" = - ]; then cat > "$HOME/installed"; else cat "$1" > "$HOME/installed"; fi
 ''')
         self.executable('agy', '''
 if [ "$1" = models ]; then echo "${TEST_MODEL:-gemini-4-hydrogen-low}   Gemini 4"; exit; fi
@@ -130,3 +130,38 @@ esac
         self.executable('crontab', 'if [ "$1" = -l ]; then echo denied >&2; exit 1; fi\ncat > "$HOME/installed"')
         self.assertNotEqual(self.install().returncode, 0)
         self.assertEqual(self.crontab.read_bytes(), before)
+
+    def test_either_schedule_can_be_removed_independently(self):
+        self.crontab.write_bytes(CODEX_JOB)
+        self.assertEqual(self.install().returncode, 0)
+        agy_job = self.crontab.read_bytes()[len(CODEX_JOB):]
+        legacy = b''.join(
+            f'{slot} * * * /bin/sh {self.home}/.local/bin/codex-hi-cron.sh\n'.encode()
+            for slot in ('0 5', '5 10', '10 15')
+        )
+        custom = f'1 5 * * * /bin/sh {self.home}/.local/bin/codex-hi-cron.sh\n'.encode()
+        for command, expected in (
+            ([sys.executable, str(INSTALLER)], CODEX_JOB + legacy + custom),
+            (['sh', str(CODEX_INSTALLER)], agy_job + custom),
+        ):
+            with self.subTest(command=command):
+                self.crontab.write_bytes(CODEX_JOB + legacy + agy_job + custom)
+                for _ in range(2):
+                    subprocess.run([*command, '--remove'], env=self.env, check=True, capture_output=True)
+                    self.assertEqual(self.crontab.read_bytes(), expected)
+                self.assertTrue((self.directory / 'run.py').exists())
+
+    def test_removal_with_no_crontab_or_broken_markers(self):
+        for name, command in (
+            ('agy', [sys.executable, str(INSTALLER)]),
+            ('codex', ['sh', str(CODEX_INSTALLER)]),
+        ):
+            with self.subTest(name=name):
+                subprocess.run([*command, '--remove'], env=self.env, check=True, capture_output=True)
+                self.assertFalse(self.crontab.exists())
+                before = f'# BEGIN {name}-hi-cron\n# BEGIN unrelated\n* * * * * other\n# END {name}-hi-cron\n'.encode()
+                self.crontab.write_bytes(before)
+                result = subprocess.run([*command, '--remove'], env=self.env, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.crontab.read_bytes(), before)
+                self.crontab.unlink()

@@ -56,12 +56,13 @@
       ],
       "script": "packages/agy/scripts/setup_hi_cron.py",
       "interpreter": "python3",
-      "description": "Schedule three daily greetings using Gemini 4 Hydrogen (Low).",
-      "effects": "Installs agy with Google's installer if missing, installs a runner under ~/.local/share/agy-hi-cron, and updates the current user crontab.",
+      "description": "Schedule three daily greetings using Gemini 4 Hydrogen (Low) or pass --remove to stop them.",
+      "effects": "Updates the current user crontab. Installation sets up the runner under ~/.local/share/agy-hi-cron and installs agy if needed.",
       "requires": [
         "crontab"
       ],
-      "parameters": {}
+      "parameters": {},
+      "arguments": {"minimum": 0, "usage": "[--remove]"}
     }
   }
 }

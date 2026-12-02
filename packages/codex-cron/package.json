@@ -22,13 +22,13 @@
       ],
       "script": "packages/codex-cron/scripts/workflows/setup_codex_hi_cron.sh",
       "interpreter": "bash",
-      "description": "setup codex hi cron (script options accepted after --; inspect --help where supported)",
-      "effects": "Applies the package-specific settings in this script; may write user/system files, fetch plugins, or restart services.",
+      "description": "Install the Codex greeting schedule or pass --remove to stop it.",
+      "effects": "Updates the current user crontab. Installation sets up the runner and installs codex-cli if needed.",
       "requires": [
-        "curl",
         "crontab"
       ],
-      "parameters": {}
+      "parameters": {},
+      "arguments": {"minimum": 0, "usage": "[--remove]"}
     }
   },
   "defaults": {

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install daily Codex Luna runs at 05:00, 10:05, 15:10 in the system timezone.
-# Usage: ./setup_codex_hi_cron.sh
+# Usage: ./setup_codex_hi_cron.sh [--remove]   (--remove stops the greetings)
 # Run as your normal user, not with sudo; sign in when prompted, then exit Codex.
 # Installs missing codex-cli; requires crontab and an active cron service.
 # Use Asia/Shanghai or Asia/Singapore for the intended UTC+8 schedule.
@@ -11,16 +11,72 @@ umask 077
 die() { printf '%s\n' "$*" >&2; exit 1; }
 quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
+[ "$#" -le 1 ] || die "Usage: $0 [--remove|--help]"
 case "${1-}" in
   -h|--help)
     sed -n '2,8s/^# \{0,1\}//p' "$0"
     exit 0 ;;
-  '') ;;
-  *) die "Usage: $0 [--help]" ;;
+  ''|--remove) ;;
+  *) die "Usage: $0 [--remove|--help]" ;;
 esac
 case "$(uname -s)" in Darwin|Linux) ;; *) die 'Only macOS and Linux are supported.' ;; esac
 : "${HOME:?HOME must be set}"
 command -v crontab >/dev/null 2>&1 || die 'Install cron/crontab and enable the cron service first.'
+read_crontab() {
+  if LC_ALL=C crontab -l > "$1" 2> "$temp_dir/error"; then
+    :
+  elif grep -Eq '^(crontab: )?no crontab for ' "$temp_dir/error"; then
+    : > "$1"
+  else
+    cat "$temp_dir/error" >&2
+    die 'Unable to read existing crontab; no changes made.'
+  fi
+}
+
+strip_greetings() {
+  awk '
+    BEGIN { legacy=ENVIRON["HOME"] "/.local/bin/codex-hi-cron.sh" }
+    $0 == "# BEGIN codex-hi-cron" && !managed { managed=1; next }
+    $0 == "# END codex-hi-cron" && managed { managed=0; next }
+    $0 == "# END codex-hi-cron" || (managed && /^# (BEGIN|END) /) { exit 1 }
+    managed { next }
+    $0 == "0 5 * * * /bin/sh " legacy { next }
+    $0 == "5 10 * * * /bin/sh " legacy { next }
+    $0 == "10 15 * * * /bin/sh " legacy { next }
+    { print }
+    END { if (managed) exit 1 }
+  ' "$temp_dir/before" > "$temp_dir/after" || die 'Malformed codex-hi-cron block; repair it before retrying.'
+}
+
+write_crontab() {
+  read_crontab "$temp_dir/current"
+  cmp -s "$temp_dir/before" "$temp_dir/current" || die 'Crontab changed during setup; rerun to include the latest changes.'
+  if ! crontab "$temp_dir/after" 2> "$temp_dir/error"; then
+    cat "$temp_dir/error" >&2
+    if [ "$(uname -s)" = Darwin ] && grep -qi 'Operation not permitted' "$temp_dir/error"; then
+      printf '%s\n' 'macOS: when running over SSH, enable System Settings > General > Sharing > Remote Login > Allow full disk access for remote users, then reconnect and rerun setup.' >&2
+    fi
+    die 'Unable to update crontab. Resolve cron permissions and retry.'
+  fi
+  crontab -l > "$temp_dir/installed"
+  cmp -s "$temp_dir/after" "$temp_dir/installed" || die 'Installed crontab differs; inspect crontab -l.'
+}
+
+if [ "${1-}" = --remove ]; then
+  temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/codex-hi-cron.XXXXXX")
+  trap 'rm -rf "$temp_dir"' EXIT
+  trap 'exit 1' HUP INT TERM
+  read_crontab "$temp_dir/before"
+  strip_greetings
+  if cmp -s "$temp_dir/before" "$temp_dir/after"; then
+    echo 'No Codex greetings scheduled.'
+  else
+    write_crontab
+    echo 'Removed Codex greetings.'
+  fi
+  exit 0
+fi
+
 if ! codex_bin=$(command -v codex); then
   command -v curl >/dev/null 2>&1 || die 'Install curl before installing codex-cli.'
   printf '%s\n' 'Installing codex-cli...'
@@ -64,15 +120,7 @@ temp_dir=$(mktemp -d "$install_dir/setup.XXXXXX")
 trap 'rm -rf "$temp_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 
-# Fail closed on permission errors, rather than overwrite an unreadable crontab.
-if LC_ALL=C crontab -l > "$temp_dir/before" 2> "$temp_dir/error"; then
-  :
-elif grep -qi 'no crontab for' "$temp_dir/error"; then
-  : > "$temp_dir/before"
-else
-  cat "$temp_dir/error" >&2
-  die 'Unable to read existing crontab; nothing installed.'
-fi
+read_crontab "$temp_dir/before"
 
 {
   printf '#!/bin/sh\nset -eu\numask 077\n'
@@ -110,17 +158,7 @@ RUNNER
 /bin/sh -n "$temp_dir/run.sh"
 chmod 700 "$temp_dir/run.sh"
 
-# Replace our managed block; also migrate the three original local jobs.
-awk -v legacy="$HOME/.local/bin/codex-hi-cron.sh" '
-  $0 == "# BEGIN codex-hi-cron" { managed=1; next }
-  $0 == "# END codex-hi-cron" { managed=0; next }
-  managed { next }
-  $0 == "0 5 * * * /bin/sh " legacy { next }
-  $0 == "5 10 * * * /bin/sh " legacy { next }
-  $0 == "10 15 * * * /bin/sh " legacy { next }
-  { print }
-  END { if (managed) exit 1 }
-' "$temp_dir/before" > "$temp_dir/after" || die 'Unclosed managed cron block; repair it before retrying.'
+strip_greetings
 {
   printf '# BEGIN codex-hi-cron\n'
   printf '# Daily 05:00, 10:05, 15:10 in the system timezone; update if timezone changes.\n'
@@ -135,15 +173,7 @@ if [ ! -f "$install_dir/crontab.before-first-install" ]; then
   cp "$temp_dir/before" "$install_dir/crontab.before-first-install"
 fi
 mv "$temp_dir/run.sh" "$runner"
-if ! crontab "$temp_dir/after" 2> "$temp_dir/error"; then
-  cat "$temp_dir/error" >&2
-  if [ "$(uname -s)" = Darwin ] && grep -qi 'Operation not permitted' "$temp_dir/error"; then
-    printf '%s\n' 'macOS: when running over SSH, enable System Settings > General > Sharing > Remote Login > Allow full disk access for remote users, then reconnect and rerun setup.' >&2
-  fi
-  die 'Unable to install crontab. Resolve cron permissions and rerun setup; the runner was saved.'
-fi
-crontab -l > "$temp_dir/installed"
-cmp -s "$temp_dir/after" "$temp_dir/installed" || die 'Installed crontab differs; inspect crontab -l.'
+write_crontab
 printf '%s\n' \
   'Installed: daily 05:00, 10:05, 15:10 in the system timezone.' \
   'Use Asia/Shanghai or Asia/Singapore for UTC+8; update the schedules if the system timezone changes.' \
@@ -152,5 +182,5 @@ printf '%s\n' \
   "Latest log: $install_dir/latest.log" \
   'Keep the machine awake, online, and cron running. Missed runs are not replayed.' \
   'Quota refresh timing and exact token consumption are not guaranteed.' \
-  'To uninstall: use crontab -e and remove the BEGIN/END codex-hi-cron block.' \
+  'To remove the schedule, rerun this script with --remove.' \
   "If a killed process leaves a stale lock, remove $install_dir/run.lock after confirming no run is active."

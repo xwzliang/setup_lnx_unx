@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Schedule three daily Antigravity greetings in the system timezone."""
+"""Install or remove three daily Antigravity greetings in the system timezone."""
 
 import argparse
 import os
@@ -50,7 +50,7 @@ def read_crontab():
     raise SystemExit(result.stderr.decode(errors="replace") or "Unable to read crontab.")
 
 
-def update_block(before, command):
+def without_greeting_block(before):
     lines = []
     inside = False
     for line in before.splitlines(keepends=True):
@@ -59,17 +59,37 @@ def update_block(before, command):
             inside = True
         elif marker == END and inside:
             inside = False
-        elif marker in (BEGIN, END):
-            raise SystemExit("Repair the malformed agy-hi-cron block before installing.")
+        elif marker in (BEGIN, END) or (inside and marker.startswith((b"# BEGIN ", b"# END "))):
+            raise SystemExit("Repair the malformed agy-hi-cron block before changing the schedule.")
         elif not inside:
             lines.append(line)
     if inside:
         raise SystemExit("Missing END agy-hi-cron marker.")
-    preserved = b"".join(lines)
+    return b"".join(lines)
+
+
+def update_block(before, command):
+    preserved = without_greeting_block(before)
     if preserved and not preserved.endswith(b"\n"):
         preserved += b"\n"
     jobs = [schedule + b" " + command for schedule in (b"0 5 * * *", b"5 10 * * *", b"10 15 * * *")]
     return preserved + b"\n".join([BEGIN, *jobs, END, b""])
+
+
+def write_crontab(before, after):
+    if read_crontab() != before:
+        raise SystemExit("Crontab changed during setup. Rerun to include the latest changes.")
+    if before != after:
+        subprocess.run(["crontab", "-"], input=after, check=True)
+        if read_crontab() != after:
+            raise SystemExit("Installed crontab differs from the requested schedule. Check crontab -l.")
+
+
+def remove():
+    before = read_crontab()
+    after = without_greeting_block(before)
+    write_crontab(before, after)
+    print("Removed Antigravity greetings." if before != after else "No Antigravity greetings scheduled.")
 
 
 def check_account(agy):
@@ -95,8 +115,6 @@ def check_account(agy):
 
 def install():
     os.umask(0o077)
-    if not shutil.which("crontab"):
-        raise SystemExit("Install crontab before running setup.")
     agy = find_or_install_agy()
     directory = Path.home() / ".local/share/agy-hi-cron"
     runner = directory / "run.py"
@@ -115,17 +133,19 @@ def install():
         backup = directory / "crontab.before-first-install"
         if not backup.exists():
             backup.write_bytes(before)
-        if read_crontab() != before:
-            raise SystemExit("Crontab changed during setup. Rerun to include the latest changes.")
         staged.replace(runner)
-        if before != after:
-            subprocess.run(["crontab", "-"], input=after, check=True)
-        if read_crontab() != after:
-            raise SystemExit("Installed crontab differs from the requested schedule. Check crontab -l.")
+        write_crontab(before, after)
     print(f"Scheduled {MODEL} daily at 05:00, 10:05, and 15:10 in the system timezone.")
     print(f"Latest run log: {directory / 'latest.log'}")
 
 
 if __name__ == "__main__":
-    argparse.ArgumentParser(description=__doc__).parse_args()
-    install()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--remove", action="store_true", help="Remove the Antigravity greeting schedule.")
+    args = parser.parse_args()
+    if not shutil.which("crontab"):
+        raise SystemExit("Install crontab before running setup.")
+    if args.remove:
+        remove()
+    else:
+        install()
