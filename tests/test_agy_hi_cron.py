@@ -151,6 +151,28 @@ esac
                     self.assertEqual(self.crontab.read_bytes(), expected)
                 self.assertTrue((self.directory / 'run.py').exists())
 
+    def test_codex_recipe_operates_on_existing_codex_cron_schedule(self):
+        self.executable('codex', '''
+case "$1 $2" in
+    'login status') echo 'Logged in using ChatGPT' ;;
+    'exec --help') echo '--ignore-user-config --ephemeral --skip-git-repo-check --output-last-message' ;;
+    *) exit 1 ;;
+esac
+''')
+        setup = Path(__file__).resolve().parents[1] / 'setup'
+        configure = [sys.executable, str(setup), 'configure']
+        new = [*configure, 'codex', '--recipe', 'setup-hi-cron', '--apply']
+        old = [*configure, 'codex-cron', '--apply']
+        self.assertEqual(self.install().returncode, 0)
+        agy_only = self.crontab.read_bytes()
+        subprocess.run(old, env=self.env, check=True, capture_output=True)
+        both = self.crontab.read_bytes()
+        self.assertIn(b'# BEGIN codex-hi-cron\n', both)
+        subprocess.run(new, env=self.env, check=True, capture_output=True)
+        self.assertEqual(self.crontab.read_bytes(), both)
+        subprocess.run([*new, '--', '--remove'], env=self.env, check=True, capture_output=True)
+        self.assertEqual(self.crontab.read_bytes(), agy_only)
+
     def test_removal_with_no_crontab_or_broken_markers(self):
         for name, command in (
             ('agy', [sys.executable, str(INSTALLER)]),

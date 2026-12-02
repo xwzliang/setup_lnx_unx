@@ -195,12 +195,16 @@ one-word `hi` at 05:00, 10:05, and 15:10 in the system timezone, alongside
 any existing Codex jobs. Each run writes its response and exit status to
 `~/.local/share/agy-hi-cron/latest.log`.
 
+Codex uses the same recipe name. Run
+`./setup configure codex --recipe setup-hi-cron --apply` to install its schedule.
+The existing `./setup configure codex-cron` form also works.
+
 To stop either greeting schedule, run its command below. Each command removes
 that job's crontab entries and keeps its runner and logs.
 
 ```sh
 ./setup configure agy --recipe setup-hi-cron --apply -- --remove
-./setup configure codex-cron --apply -- --remove
+./setup configure codex --recipe setup-hi-cron --apply -- --remove
 ```
 
 The CLI updater uses the active `agy` launcher, including an existing SSH wrapper.

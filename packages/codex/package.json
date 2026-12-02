@@ -1,6 +1,6 @@
 {
   "name": "codex",
-  "description": "OpenAI Codex CLI standalone updater",
+  "description": "Update the standalone OpenAI Codex CLI or schedule daily greetings with cron.",
   "references": [
     {
       "path": "packages/codex/scripts/update.sh",
@@ -10,6 +10,15 @@
         "macos"
       ],
       "note": "Updates an existing standalone installation using the official installer."
+    },
+    {
+      "path": "packages/codex/scripts/setup_hi_cron.sh",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "note": "Runs the shared Codex greeting schedule setup."
     }
   ],
   "recipes": {
@@ -28,6 +37,26 @@
         "curl"
       ],
       "parameters": {}
+    },
+    "setup-hi-cron": {
+      "action": "configure",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "script": "packages/codex/scripts/setup_hi_cron.sh",
+      "interpreter": "bash",
+      "description": "Install the Codex greeting schedule or pass --remove to stop it.",
+      "effects": "Updates the current user crontab. Installation sets up the runner and installs codex-cli if needed.",
+      "requires": [
+        "crontab"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--remove]"
+      }
     }
   }
 }
