@@ -1,6 +1,6 @@
 {
   "name": "agy",
-  "description": "Runs the installed agy native updater and prints versions; preserves the existing launcher wrapper.",
+  "description": "Update the Antigravity CLI or schedule daily greetings with cron.",
   "references": [
     {
       "path": "packages/agy/scripts/update.sh",
@@ -10,6 +10,24 @@
         "macos"
       ],
       "note": "Official instructions: https://antigravity.google/docs/getting-started"
+    },
+    {
+      "path": "packages/agy/scripts/setup_hi_cron.py",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "note": "Checks model availability and installs the greeting schedule."
+    },
+    {
+      "path": "packages/agy/scripts/hi_runner.py",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "note": "Runner installed by the greeting cron recipe."
     }
   ],
   "recipes": {
@@ -26,6 +44,23 @@
       "effects": "Runs the installed agy native updater and prints versions; preserves the existing launcher wrapper.",
       "requires": [
         "agy"
+      ],
+      "parameters": {}
+    },
+    "setup-hi-cron": {
+      "action": "configure",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "script": "packages/agy/scripts/setup_hi_cron.py",
+      "interpreter": "python3",
+      "description": "Schedule three daily greetings using Gemini 4 Hydrogen (Low).",
+      "effects": "Installs a runner under ~/.local/share/agy-hi-cron and updates the current user crontab.",
+      "requires": [
+        "agy",
+        "crontab"
       ],
       "parameters": {}
     }

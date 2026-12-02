@@ -1,0 +1,86 @@
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+INSTALLER = Path(__file__).resolve().parents[1] / 'packages/agy/scripts/setup_hi_cron.py'
+CODEX_JOB = b'# BEGIN codex-hi-cron\n0 5 * * * codex-greeting\n# END codex-hi-cron\n'
+
+
+class GreetingCronTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="agy user's ")
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name)
+        self.crontab = self.home / 'installed'
+        self.directory = self.home / '.local/share/agy-hi-cron'
+        self.env = dict(os.environ, HOME=str(self.home), PATH=f'{self.home}:/usr/bin:/bin')
+        self.executable('crontab', '''
+if [ "$1" = -l ]; then
+    if [ -f "$HOME/installed" ]; then cat "$HOME/installed"; exit; fi
+    echo "crontab: no crontab for tester" >&2; exit 1
+fi
+[ "$1" = - ] || exit 2
+cat > "$HOME/installed"
+''')
+        self.executable('agy', '''
+if [ "$1" = models ]; then echo "${TEST_MODEL:-gemini-4-hydrogen-low}   Gemini 4"; exit; fi
+printf '%s\\n' "$@" >> "$HOME/calls"
+pwd > "$HOME/workdir"
+echo hi
+exit "${TEST_RESULT:-0}"
+''')
+
+    def executable(self, name, script):
+        path = self.home / name
+        path.write_text('#!/bin/sh\n' + script)
+        path.chmod(0o700)
+
+    def install(self, **env):
+        return subprocess.run([sys.executable, str(INSTALLER)], env={**self.env, **env},
+                              capture_output=True, text=True)
+
+    def test_preserves_codex_and_runs_once_per_slot(self):
+        self.crontab.write_bytes(CODEX_JOB)
+        for _ in range(2):
+            result = self.install()
+            self.assertEqual(result.returncode, 0, result.stderr)
+        lines = self.crontab.read_text().splitlines()
+        self.assertEqual(lines[:4], [*CODEX_JOB.decode().splitlines(), '# BEGIN agy-hi-cron'])
+        self.assertEqual(lines[7:], ['# END agy-hi-cron'])
+        jobs = [line.split(' ', 5) for line in lines[4:7]]
+        self.assertEqual([' '.join(job[:5]) for job in jobs], ['0 5 * * *', '5 10 * * *', '10 15 * * *'])
+        self.assertEqual(len({job[5] for job in jobs}), 1)
+        self.assertEqual((self.directory / 'crontab.before-first-install').read_bytes(), CODEX_JOB)
+        calls = self.home / 'calls'
+        self.assertFalse(calls.exists())
+        command = shlex.split(jobs[0][5])
+        result = subprocess.run(command, env=dict(self.env, PATH='/usr/bin:/bin', TEST_RESULT='7'))
+        self.assertEqual(result.returncode, 7)
+        self.assertIn('Exit status: 7', (self.directory / 'latest.log').read_text())
+        subprocess.run(command, check=True, env=self.env)
+        self.assertEqual(calls.read_text().splitlines(), [
+            '--model', 'gemini-4-hydrogen-low', '--print-timeout', '5m', '-p', 'Reply only hi. Do not use tools.'
+        ])
+        self.assertEqual(Path((self.home / 'workdir').read_text().strip()).resolve(),
+                         (self.directory / 'work').resolve())
+
+    def test_new_crontab_and_unavailable_model(self):
+        result = self.install(TEST_MODEL='another-model')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.crontab.exists())
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.directory / 'crontab.before-first-install').read_bytes(), b'')
+
+    def test_read_failure_and_unclosed_marker_preserve_crontab(self):
+        before = CODEX_JOB + b'# BEGIN agy-hi-cron\nmanual-job\n'
+        self.crontab.write_bytes(before)
+        self.assertNotEqual(self.install().returncode, 0)
+        self.executable('crontab', 'if [ "$1" = -l ]; then echo denied >&2; exit 1; fi\ncat > "$HOME/installed"')
+        self.assertNotEqual(self.install().returncode, 0)
+        self.assertEqual(self.crontab.read_bytes(), before)

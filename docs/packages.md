@@ -9,7 +9,7 @@ Package availability depends on the OS release and configured repositories.
 | Package | Install methods | Configuration | Description |
 | --- | --- | --- | --- |
 | [ack](../packages/ack/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Search tool like grep, but optimized for programmers |
-| [agy](../packages/agy/package.json) | — | 1 configure/workflow script(s) | Runs the installed agy native updater and prints versions; preserves the existing launcher wrapper. |
+| [agy](../packages/agy/package.json) | — | 2 configure/workflow script(s) | Update the Antigravity CLI or schedule daily greetings with cron. |
 | [anki](../packages/anki/package.json) | ubuntu: apt, debian: apt, macos: brew | 1 configure/workflow script(s) | Anki is a program designed to help you remember facts as easily, quickly and efficiently as possible |
 | [ansible](../packages/ansible/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Configuration management, deployment, and task execution system |
 | [antigravity-app](../packages/antigravity-app/package.json) | 1 install script(s) | — | Downloads the official Linux app, replaces ~/.local/share/antigravity, and updates ~/bin/antigravity and its desktop entry. |

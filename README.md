@@ -177,9 +177,18 @@ data disk, authenticated Samba, and the large-copy memory fix. See the
 ```sh
 ./setup run agy --recipe update                 # preview CLI update
 ./setup run agy --recipe update --apply         # use agy's native updater
+./setup configure agy --recipe setup-hi-cron    # preview the greeting schedule
+./setup configure agy --recipe setup-hi-cron --apply
 ./setup install antigravity-app                 # preview Linux desktop installation
 ./setup install antigravity-app --apply         # install for the current user
 ```
+
+The greeting recipe requires a signed-in `agy` CLI and a running cron service.
+It checks that `agy models` lists `gemini-4-hydrogen-low`, then schedules a
+one-word `hi` at 05:00, 10:05, and 15:10 in the system timezone, alongside
+any existing Codex jobs. Each run writes its response and exit status to
+`~/.local/share/agy-hi-cron/latest.log`. To stop the greetings, remove the
+`# BEGIN agy-hi-cron` through `# END agy-hi-cron` block with `crontab -e`.
 
 The CLI updater uses the active `agy` launcher, including an existing SSH wrapper.
 The desktop installer uses the [official Linux archive](https://antigravity.google/docs/getting-started),
