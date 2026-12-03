@@ -1,4 +1,5 @@
 import os
+import plistlib
 from pathlib import Path
 import shlex
 import subprocess
@@ -12,6 +13,11 @@ CODEX_INSTALLER = Path(__file__).resolve().parents[1] / 'packages/codex-cron/scr
 CODEX_JOB = b'# BEGIN codex-hi-cron\n0 5 * * * codex-greeting\n# END codex-hi-cron\n'
 
 
+def setup_command(macos):
+    entry = f"import setup_hi_cron; setup_hi_cron.main(macos={macos!r})"
+    return [sys.executable, '-c', entry]
+
+
 class GreetingCronTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="agy user's ")
@@ -19,7 +25,7 @@ class GreetingCronTests(unittest.TestCase):
         self.home = Path(temporary.name)
         self.crontab = self.home / 'installed'
         self.directory = self.home / '.local/share/agy-hi-cron'
-        self.env = dict(os.environ, HOME=str(self.home), PATH=f'{self.home}:/usr/bin:/bin')
+        self.env = dict(os.environ, HOME=str(self.home), PYTHONPATH=str(INSTALLER.parent), PATH=f'{self.home}:/usr/bin:/bin')
         self.executable('crontab', '''
 if [ "$1" = -l ]; then
     if [ -f "$HOME/installed" ]; then cat "$HOME/installed"; exit; fi
@@ -41,7 +47,7 @@ exit "${TEST_RESULT:-0}"
         path.chmod(0o700)
 
     def install(self, **env):
-        return subprocess.run([sys.executable, str(INSTALLER)], env={**self.env, **env},
+        return subprocess.run(setup_command(False), env={**self.env, **env},
                               capture_output=True, text=True)
 
     def test_preserves_codex_and_runs_once_per_slot(self):
@@ -123,6 +129,37 @@ esac
         subprocess.run(shlex.split(job), env=self.env, check=True)
         self.assertIn('\nhi\n', (self.directory / 'latest.log').read_text())
 
+    def test_macos_migrates_to_login_session_and_removes_both_schedules(self):
+        self.executable('launchctl', """
+case "$1" in
+    print) case "$2" in */local.agy-hi-cron) [ -f "$HOME/loaded" ] || exit 113 ;; esac ;;
+    enable) ;;
+    bootstrap) [ -z "$FAIL_BOOTSTRAP" ] || exit 5; cp "$3" "$HOME/loaded" ;;
+    bootout) rm "$HOME/loaded" ;;
+    *) exit 2 ;;
+esac
+""")
+        self.crontab.write_bytes(CODEX_JOB)
+        self.assertEqual(self.install().returncode, 0)
+        legacy = self.crontab.read_bytes()
+        macos = setup_command(True)
+        failure = subprocess.run(macos, env=dict(self.env, FAIL_BOOTSTRAP='1'), capture_output=True)
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertEqual(self.crontab.read_bytes(), legacy)
+        for _ in range(2):
+            subprocess.run(macos, env=self.env, check=True, capture_output=True)
+        self.assertEqual(self.crontab.read_bytes(), CODEX_JOB)
+        agent = plistlib.loads((self.home / 'loaded').read_bytes())
+        self.assertEqual(agent['StartCalendarInterval'],
+                         [{'Hour': 5, 'Minute': 0}, {'Hour': 10, 'Minute': 5}, {'Hour': 15, 'Minute': 10}])
+        subprocess.run(agent['ProgramArguments'], env=self.env, check=True)
+        self.assertIn('hi', (self.directory / 'latest.log').read_text())
+        for _ in range(2):
+            subprocess.run([*macos, '--remove'], env=self.env, check=True, capture_output=True)
+        self.assertFalse((self.home / 'loaded').exists())
+        self.assertFalse((self.home / 'Library/LaunchAgents/local.agy-hi-cron.plist').exists())
+        self.assertEqual(self.crontab.read_bytes(), CODEX_JOB)
+
     def test_read_failure_and_unclosed_marker_preserve_crontab(self):
         before = CODEX_JOB + b'# BEGIN agy-hi-cron\nmanual-job\n'
         self.crontab.write_bytes(before)
@@ -141,7 +178,7 @@ esac
         )
         custom = f'1 5 * * * /bin/sh {self.home}/.local/bin/codex-hi-cron.sh\n'.encode()
         for command, expected in (
-            ([sys.executable, str(INSTALLER)], CODEX_JOB + legacy + custom),
+            (setup_command(False), CODEX_JOB + legacy + custom),
             (['sh', str(CODEX_INSTALLER)], agy_job + custom),
         ):
             with self.subTest(command=command):
@@ -175,7 +212,7 @@ esac
 
     def test_removal_with_no_crontab_or_broken_markers(self):
         for name, command in (
-            ('agy', [sys.executable, str(INSTALLER)]),
+            ('agy', setup_command(False)),
             ('codex', ['sh', str(CODEX_INSTALLER)]),
         ):
             with self.subTest(name=name):

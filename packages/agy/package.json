@@ -1,6 +1,6 @@
 {
   "name": "agy",
-  "description": "Update the Antigravity CLI or schedule daily greetings with cron.",
+  "description": "Update the Antigravity CLI or schedule daily greetings.",
   "references": [
     {
       "path": "packages/agy/scripts/update.sh",
@@ -57,7 +57,7 @@
       "script": "packages/agy/scripts/setup_hi_cron.py",
       "interpreter": "python3",
       "description": "Schedule three daily greetings using Gemini 4 Hydrogen (Low) or pass --remove to stop them.",
-      "effects": "Updates the current user crontab. Installation sets up the runner under ~/.local/share/agy-hi-cron and installs agy if needed.",
+      "effects": "Schedules greetings with a per-user LaunchAgent on macOS or cron on Linux. Migrates existing macOS greeting cron entries and installs agy if needed.",
       "requires": [
         "crontab"
       ],

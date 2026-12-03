@@ -4,6 +4,7 @@
 import argparse
 import os
 from pathlib import Path
+import plistlib
 import shlex
 import shutil
 import subprocess
@@ -16,6 +17,8 @@ BEGIN = b"# BEGIN agy-hi-cron"
 END = b"# END agy-hi-cron"
 MODEL = "gemini-4-hydrogen-low"
 INSTALL_URL = "https://antigravity.google/cli/install.sh"
+SCHEDULE = ((5, 0), (10, 5), (15, 10))
+LABEL = "local.agy-hi-cron"
 
 
 def find_or_install_agy():
@@ -72,7 +75,7 @@ def update_block(before, command):
     preserved = without_greeting_block(before)
     if preserved and not preserved.endswith(b"\n"):
         preserved += b"\n"
-    jobs = [schedule + b" " + command for schedule in (b"0 5 * * *", b"5 10 * * *", b"10 15 * * *")]
+    jobs = [f"{minute} {hour} * * * ".encode() + command for hour, minute in SCHEDULE]
     return preserved + b"\n".join([BEGIN, *jobs, END, b""])
 
 
@@ -85,11 +88,57 @@ def write_crontab(before, after):
             raise SystemExit("Installed crontab differs from the requested schedule. Check crontab -l.")
 
 
-def remove():
+def configure_launch_agent(arguments=None):
+    domain = f"gui/{os.getuid()}"
+    service = f"{domain}/{LABEL}"
+    plist = Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist"
+    probe = subprocess.run(["launchctl", "print", service], capture_output=True)
+    if probe.returncode not in (0, 113, 125):  # Service or GUI domain may be absent.
+        raise SystemExit(probe.stderr.decode(errors="replace"))
+    loaded = probe.returncode == 0
+    if arguments is None:
+        if loaded:
+            subprocess.run(["launchctl", "bootout", service], check=True)
+        plist.unlink(missing_ok=True)
+        return
+
+    subprocess.run(["launchctl", "print", domain], stdout=subprocess.DEVNULL, check=True)
+    definition = plistlib.dumps({
+        "Label": LABEL,
+        "ProgramArguments": arguments,
+        "StartCalendarInterval": [{"Hour": hour, "Minute": minute} for hour, minute in SCHEDULE],
+    })
+    previous = plist.read_bytes() if plist.exists() else None
+    subprocess.run(["launchctl", "enable", service], check=True)
+    if loaded and previous == definition:
+        return
+    plist.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=plist.parent) as tmp:
+        staged = Path(tmp) / "agent.plist"
+        staged.write_bytes(definition)
+        if loaded:
+            subprocess.run(["launchctl", "bootout", service], check=True)
+        staged.replace(plist)
+        try:
+            subprocess.run(["launchctl", "bootstrap", domain, str(plist)], check=True)
+        except subprocess.CalledProcessError:
+            if previous is None:
+                plist.unlink()
+            else:
+                staged.write_bytes(previous)
+                staged.replace(plist)
+                if loaded:
+                    subprocess.run(["launchctl", "bootstrap", domain, str(plist)], check=True)
+            raise
+
+
+def remove(macos):
     before = read_crontab()
     after = without_greeting_block(before)
+    if macos:
+        configure_launch_agent()
     write_crontab(before, after)
-    print("Removed Antigravity greetings." if before != after else "No Antigravity greetings scheduled.")
+    print("No Antigravity greetings scheduled.")
 
 
 def check_account(agy):
@@ -113,19 +162,20 @@ def check_account(agy):
                      f"{cli} to sign in, check {cli} models, then rerun setup.")
 
 
-def install():
+def install(macos):
     os.umask(0o077)
     agy = find_or_install_agy()
     directory = Path.home() / ".local/share/agy-hi-cron"
     runner = directory / "run.py"
-    command = shlex.join([sys.executable, str(runner), agy, MODEL])
-    if any(char in command for char in "%\r\n"):
+    arguments = [sys.executable, str(runner), agy, MODEL]
+    command = shlex.join(arguments)
+    if not macos and any(char in command for char in "%\r\n"):
         raise SystemExit("Cron command paths cannot contain percent signs or newlines.")
 
     check_account(agy)
 
     before = read_crontab()
-    after = update_block(before, os.fsencode(command))
+    after = without_greeting_block(before) if macos else update_block(before, os.fsencode(command))
     (directory / "work").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=directory) as tmp:
         staged = Path(tmp) / "run.py"
@@ -134,18 +184,24 @@ def install():
         if not backup.exists():
             backup.write_bytes(before)
         staged.replace(runner)
+        if macos:
+            configure_launch_agent(arguments)
         write_crontab(before, after)
     print(f"Scheduled {MODEL} daily at 05:00, 10:05, and 15:10 in the system timezone.")
     print(f"Latest run log: {directory / 'latest.log'}")
 
 
-if __name__ == "__main__":
+def main(macos):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--remove", action="store_true", help="Remove the Antigravity greeting schedule.")
     args = parser.parse_args()
     if not shutil.which("crontab"):
         raise SystemExit("Install crontab before running setup.")
     if args.remove:
-        remove()
+        remove(macos)
     else:
-        install()
+        install(macos)
+
+
+if __name__ == "__main__":
+    main(sys.platform == "darwin")

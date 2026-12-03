@@ -185,12 +185,15 @@ data disk, authenticated Samba, and the large-copy memory fix. See the
 
 The greeting recipe uses the active `agy` launcher or an existing copy in
 `~/.local/bin`. If neither exists, it downloads and runs Google's CLI installer
-using `curl` and `bash`. Setup and cron use the current user's saved Antigravity
-account through the macOS Keychain or the Linux desktop keyring. The keyring
-must be accessible at run time. If the CLI asks for sign-in during interactive
-setup, complete it and exit `agy` to continue. The schedule requires a running
-cron service.
-It checks that `agy models` lists `gemini-4-hydrogen-low`, then schedules a
+using `curl` and `bash`. On macOS a per-user LaunchAgent runs in your logged-in
+desktop session so `agy` can use your saved account from the login Keychain.
+Reapplying the recipe migrates the previous Antigravity cron entries. On Linux,
+cron runs `agy` with access to the user's desktop keyring. The keyring must be
+accessible at run time.
+
+If the CLI asks for sign-in during interactive setup, complete it and exit
+`agy` to continue. Setup checks that `agy models` lists
+`gemini-4-hydrogen-low`, then schedules a
 one-word `hi` at 05:00, 10:05, and 15:10 in the system timezone, alongside
 any existing Codex jobs. Each run writes its response and exit status to
 `~/.local/share/agy-hi-cron/latest.log`.
@@ -200,7 +203,7 @@ Codex uses the same recipe name. Run
 The existing `./setup configure codex-cron` form also works.
 
 To stop either greeting schedule, run its command below. Each command removes
-that job's crontab entries and keeps its runner and logs.
+that greeting schedule and keeps its runner and logs.
 
 ```sh
 ./setup configure agy --recipe setup-hi-cron --apply -- --remove
