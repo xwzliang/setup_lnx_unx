@@ -5,6 +5,8 @@ name: immich
 services:
   immich-server:
     image: ghcr.io/immich-app/immich-server:v3.4.2
+    mem_limit: 8g
+    memswap_limit: 8g
     environment:
       DB_HOSTNAME: database
       DB_USERNAME: postgres
@@ -29,6 +31,8 @@ services:
 
   immich-machine-learning:
     image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    mem_limit: 5g
+    memswap_limit: 5g
     environment:
       MACHINE_LEARNING_MODEL_REVISION: v2
     volumes:
@@ -46,6 +50,8 @@ services:
 
   database:
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    mem_limit: 2g
+    memswap_limit: 2g
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: immich

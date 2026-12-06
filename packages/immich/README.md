@@ -37,6 +37,11 @@ The recipe saves `compose.yaml` and the generated database password in `.env`
 under `${XDG_CONFIG_HOME:-$HOME/.config}/immich`. Rerunning it keeps the password
 and saved bind address. Keep a copy of `.env` with your Immich backups.
 
+Docker caps the server at 8 GiB, machine learning at 5 GiB, and PostgreSQL at
+2 GiB. The caps include filesystem cache charged to each container. Each of
+these services has zero additional swap allowance. Budget VM memory separately
+for Valkey, the guest OS, and any other services.
+
 ```sh
 cd "${XDG_CONFIG_HOME:-$HOME/.config}/immich"
 docker compose ps
