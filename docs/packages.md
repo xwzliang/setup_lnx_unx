@@ -107,6 +107,7 @@ Package availability depends on the OS release and configured repositories.
 | [hover](../packages/hover/package.json) | ubuntu: go, debian: go, macos: go | — | Hover is a simple build tool to create Flutter desktop applications |
 | [iina](../packages/iina/package.json) | macos: brew | 1 configure/workflow script(s) | Iina |
 | [imagemagick](../packages/imagemagick/package.json) | ubuntu: apt, macos: brew, debian: apt | 1 configure/workflow script(s) | Image conversion and processing |
+| [immich](../packages/immich/package.json) | 1 install script(s) | — | Self-hosted photo and video backup on the OpenMediaVault share |
 | [isort](../packages/isort/package.json) | ubuntu: pip, debian: pip, macos: pip | — | A Python utility / library to sort imports |
 | [java](../packages/java/package.json) | ubuntu: apt, debian: apt | — | default Java Development Kit (JDK) |
 | [jedi](../packages/jedi/package.json) | ubuntu: pip, debian: pip, macos: pip | — | Jedi is a static analysis tool for Python that is typically used in IDEs/editors plugins. Jedi has a focus on autocompletion and goto functionality. |

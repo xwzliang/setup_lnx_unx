@@ -1,0 +1,36 @@
+{
+  "name": "immich",
+  "description": "Self-hosted photo and video backup on the OpenMediaVault share",
+  "references": [
+    {
+      "path": "packages/immich/scripts/install.py",
+      "os": ["ubuntu", "debian"],
+      "note": "Immich's Docker Compose method configured for the local OMV mount."
+    }
+  ],
+  "recipes": {
+    "docker-compose": {
+      "action": "install",
+      "os": ["ubuntu", "debian"],
+      "script": "packages/immich/scripts/install.py",
+      "interpreter": "python3",
+      "description": "Deploy Immich with Docker Compose",
+      "effects": "Creates /mnt/omv/photos on the mounted share, configures local Docker volumes, and starts Immich on port 2283.",
+      "requires": ["docker"],
+      "parameters": {
+        "BIND_ADDRESS": {
+          "description": "Host IPv4 address for port 2283. Defaults to 127.0.0.1 on first install and keeps the saved value on reruns."
+        }
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "ubuntu": "docker-compose",
+      "debian": "docker-compose"
+    }
+  },
+  "notes": [
+    "Requires a writable OMV mount at /mnt/omv and access to the local Docker daemon with Docker Compose v2. See packages/immich/README.md for onboarding and maintenance."
+  ]
+}

@@ -1,0 +1,67 @@
+# Based on the Immich v3.4.2 release stack.
+# https://github.com/immich-app/immich/releases/tag/v3.4.2
+name: immich
+
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v3.4.2
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: postgres
+      DB_DATABASE_NAME: immich
+      DB_PASSWORD: ${DB_PASSWORD:?Run the Immich installer to configure PostgreSQL}
+      REDIS_HOSTNAME: redis
+    volumes:
+      - type: volume
+        source: photos
+        target: /data
+        volume:
+          nocopy: true
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "${IMMICH_BIND_ADDRESS:-127.0.0.1}:2283:2283"
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    environment:
+      MACHINE_LEARNING_MODEL_REVISION: v2
+    volumes:
+      - model-cache:/cache
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    healthcheck:
+      test: [CMD-SHELL, "valkey-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  database:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run the Immich installer to configure PostgreSQL}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: unless-stopped
+
+volumes:
+  photos:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /mnt/omv/photos
+  postgres:
+  model-cache:
