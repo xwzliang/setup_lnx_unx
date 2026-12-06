@@ -162,6 +162,16 @@ it checks the running app-server version against the updated CLI. If they match,
 it skips daemon replacement and restart. Otherwise, it runs
 `codex app-server daemon update --from-cli --yes` to copy and pin the daemon to the
 updated CLI package, restarting a running managed daemon when needed.
+On Linux with pidfd support (kernel 5.3+), if Codex reports an unmanaged legacy
+server, the updater verifies the control socket's owning user, exact process
+identity, and standalone release
+executable before recovering it automatically. It preserves `-c`/`--config`,
+`--enable`, and `--disable` startup options, tries a graceful stop, and force-stops
+only that verified process if necessary. Recovery runs independently of the old
+server, prints a private log path, and starts an updated managed daemon. If package
+replacement fails, it still attempts to restore a managed server and reports the
+failure. Custom transports, unknown startup options, unverified processes, and
+legacy recovery on macOS are rejected before stopping a server.
 This may interrupt active or queued work; reconnect existing clients afterward.
 It prints both CLI and daemon versions, and fails if the daemon update fails.
 To restore the daemon's independent production updates later, run

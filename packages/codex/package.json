@@ -3,6 +3,15 @@
   "description": "Update the standalone OpenAI Codex CLI or schedule daily greetings with cron.",
   "references": [
     {
+      "path": "packages/codex/scripts/update_daemon.py",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "note": "Checks daemon versions and safely recovers verified legacy unmanaged servers on Linux."
+    },
+    {
       "path": "packages/codex/scripts/update.sh",
       "os": [
         "ubuntu",
@@ -32,7 +41,7 @@
       "script": "packages/codex/scripts/update.sh",
       "interpreter": "bash",
       "description": "Update standalone Codex CLI and its managed app-server daemon",
-      "effects": "Runs the official installer without prompts. Skips daemon replacement and restart when its running version matches the updated CLI; otherwise copies and pins the CLI package for the daemon and restarts a running managed daemon. May interrupt active or queued work; prints versions.",
+      "effects": "Runs the official installer without prompts. Skips matching running daemons; otherwise updates the daemon package and restarts a running server. On Linux, automatically recovers verified legacy unmanaged servers, preserving supported startup configuration flags and saving a private recovery log. May interrupt active or queued work; prints versions.",
       "requires": [
         "curl",
         "python3"
