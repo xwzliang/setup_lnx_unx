@@ -32,9 +32,10 @@
       "script": "packages/codex/scripts/update.sh",
       "interpreter": "bash",
       "description": "Update standalone Codex CLI and its managed app-server daemon",
-      "effects": "Runs the official installer without prompts, copies and pins the updated CLI package for the daemon, and restarts a running managed daemon when needed. May interrupt active or queued work; prints CLI and daemon versions.",
+      "effects": "Runs the official installer without prompts. Skips daemon replacement and restart when its running version matches the updated CLI; otherwise copies and pins the CLI package for the daemon and restarts a running managed daemon. May interrupt active or queued work; prints versions.",
       "requires": [
-        "curl"
+        "curl",
+        "python3"
       ],
       "parameters": {}
     },

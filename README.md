@@ -158,8 +158,10 @@ For an existing standalone Codex installation:
 The script checks the active Codex installation and uses the
 [official standalone update procedure](https://learn.chatgpt.com/docs/cli).
 It skips installer prompts and does not launch the interactive CLI. After updating,
-it runs `codex app-server daemon update --from-cli --yes` to copy and pin the daemon
-to the updated CLI package, restarting a running managed daemon when needed.
+it checks the running app-server version against the updated CLI. If they match,
+it skips daemon replacement and restart. Otherwise, it runs
+`codex app-server daemon update --from-cli --yes` to copy and pin the daemon to the
+updated CLI package, restarting a running managed daemon when needed.
 This may interrupt active or queued work; reconnect existing clients afterward.
 It prints both CLI and daemon versions, and fails if the daemon update fails.
 To restore the daemon's independent production updates later, run

@@ -1,4 +1,5 @@
 """Exercise the updater with fake Codex/curl; never download or install software."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -17,6 +18,10 @@ class CodexUpdateTests(unittest.TestCase):
         self.environment = dict(
             os.environ, PATH=str(self.root) + ':/usr/bin:/bin',
             CODEX_NON_INTERACTIVE='false', FIXTURE_ROOT=str(self.root),
+            FIXTURE_PROBE_JSON=json.dumps({
+                'status': 'running', 'cliVersion': 'new',
+                'managedCodexVersion': 'new', 'appServerVersion': 'old',
+            }),
         )
         binary = self.root / 'packages/standalone/version/bin/codex'
         binary.parent.mkdir(parents=True)
@@ -29,6 +34,15 @@ case "$*" in
         else
             echo codex-cli-old
         fi
+        ;;
+    'app-server daemon version')
+        [ -f "$FIXTURE_ROOT/installed" ] || exit 91
+        if [ "${FIXTURE_DAEMON_RUNNING:-true}" != true ]; then
+            echo 'No daemon is running' >&2
+            exit 1
+        fi
+        printf '%s\\n' "$FIXTURE_PROBE_JSON"
+        exit "${FIXTURE_PROBE_STATUS:-0}"
         ;;
     'app-server daemon update --from-cli --yes')
         [ -f "$FIXTURE_ROOT/installed" ] || exit 91
@@ -81,6 +95,7 @@ exit "${FIXTURE_DOWNLOAD_STATUS:-0}"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.events(), [
             '--version', 'installer', '--version',
+            'app-server daemon version',
             'app-server daemon update --from-cli --yes',
         ])
         self.assertIn('codex-cli-old', result.stdout)
@@ -88,6 +103,48 @@ exit "${FIXTURE_DOWNLOAD_STATUS:-0}"
         self.assertIn('"runningVersion":"new"', result.stdout)
         self.assertNotIn('Start Codex now?', result.stdout + result.stderr)
         self.assertIn('Update complete.', result.stdout)
+
+    def test_matching_running_version_skips_daemon_update(self):
+        # The running version decides this, even if the selected package differs.
+        result = self.run_update(FIXTURE_PROBE_JSON=json.dumps({
+            'status': 'running', 'cliVersion': 'new',
+            'managedCodexVersion': 'old', 'appServerVersion': 'new',
+        }))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.events(), [
+            '--version', 'installer', '--version', 'app-server daemon version',
+        ])
+        self.assertFalse((self.root / 'synchronized').exists())
+        self.assertIn('restart skipped', result.stdout)
+        self.assertIn('Update complete.', result.stdout)
+        self.assertNotIn('Start Codex now?', result.stdout + result.stderr)
+
+    def test_failed_version_probe_still_updates_daemon(self):
+        result = self.run_update(
+            FIXTURE_PROBE_STATUS='26',
+            FIXTURE_PROBE_JSON=json.dumps({
+                'status': 'running', 'cliVersion': 'new', 'appServerVersion': 'new',
+            }),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.events()[-1], 'app-server daemon update --from-cli --yes')
+        self.assertNotIn('restart skipped', result.stdout)
+
+    def test_unconfirmed_versions_still_update_daemon(self):
+        responses = [
+            '', 'invalid JSON', 'null', '[]', '{}',
+            json.dumps({'status': 'running', 'cliVersion': None, 'appServerVersion': None}),
+            json.dumps({'status': 'running', 'cliVersion': '', 'appServerVersion': ''}),
+            json.dumps({'status': 'running', 'cliVersion': 'new'}),
+            json.dumps({'status': 'running', 'appServerVersion': 'new'}),
+            json.dumps({'status': 'stopped', 'cliVersion': 'new', 'appServerVersion': 'new'}),
+        ]
+        for response in responses:
+            with self.subTest(response=response):
+                result = self.run_update(FIXTURE_PROBE_JSON=response)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.events()[-1], 'app-server daemon update --from-cli --yes')
+                self.assertNotIn('restart skipped', result.stdout)
 
     def test_download_failure_does_not_run_installer_or_touch_daemon(self):
         result = self.run_update(FIXTURE_DOWNLOAD_STATUS='22')
@@ -112,11 +169,13 @@ exit "${FIXTURE_DOWNLOAD_STATUS:-0}"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.events(), [
             '--version', 'installer', '--version',
+            'app-server daemon version',
             'app-server daemon update --from-cli --yes',
         ])
         self.assertIn('"installedVersion":"new"', result.stdout)
         self.assertIn('"runningVersion":null', result.stdout)
         self.assertIn('Update complete.', result.stdout)
+        self.assertNotIn('No daemon is running', result.stderr)
 
     def test_refuses_other_installation(self):
         (self.root / 'codex').unlink()
