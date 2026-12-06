@@ -26,5 +26,4 @@ CODEX_NON_INTERACTIVE=1 sh "$installer"
 # The daemon owns a separate package; restarting alone can still run an old build.
 # This copies the updated CLI package and restarts an existing managed daemon.
 "$codex_path" app-server daemon update --from-cli --yes
-"$codex_path" app-server daemon version
 echo 'Update complete. Codex CLI and the managed app-server daemon package are synchronized.'

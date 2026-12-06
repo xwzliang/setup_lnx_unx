@@ -34,11 +34,11 @@ case "$*" in
         [ -f "$FIXTURE_ROOT/installed" ] || exit 91
         [ "${FIXTURE_DAEMON_STATUS:-0}" = 0 ] || exit "$FIXTURE_DAEMON_STATUS"
         touch "$FIXTURE_ROOT/synchronized"
-        ;;
-    'app-server daemon version')
-        [ -f "$FIXTURE_ROOT/synchronized" ] || exit 92
-        echo '{"cliVersion":"new","managedCodexVersion":"new","appServerVersion":"new"}'
-        exit "${FIXTURE_VERSION_STATUS:-0}"
+        if [ "${FIXTURE_DAEMON_RUNNING:-true}" = true ]; then
+            echo '{"status":"updated","installedVersion":"new","runningVersion":"new"}'
+        else
+            echo '{"status":"updated","installedVersion":"new","runningVersion":null}'
+        fi
         ;;
     *) exit 93 ;;
 esac
@@ -82,11 +82,10 @@ exit "${FIXTURE_DOWNLOAD_STATUS:-0}"
         self.assertEqual(self.events(), [
             '--version', 'installer', '--version',
             'app-server daemon update --from-cli --yes',
-            'app-server daemon version',
         ])
         self.assertIn('codex-cli-old', result.stdout)
         self.assertIn('codex-cli-new', result.stdout)
-        self.assertIn('"appServerVersion":"new"', result.stdout)
+        self.assertIn('"runningVersion":"new"', result.stdout)
         self.assertNotIn('Start Codex now?', result.stdout + result.stderr)
         self.assertIn('Update complete.', result.stdout)
 
@@ -108,11 +107,16 @@ exit "${FIXTURE_DOWNLOAD_STATUS:-0}"
         self.assertEqual(self.events()[-1], 'app-server daemon update --from-cli --yes')
         self.assertNotIn('Update complete.', result.stdout)
 
-    def test_daemon_version_failure_is_not_reported_as_success(self):
-        result = self.run_update(FIXTURE_VERSION_STATUS='25')
-        self.assertEqual(result.returncode, 25)
-        self.assertEqual(self.events()[-1], 'app-server daemon version')
-        self.assertNotIn('Update complete.', result.stdout)
+    def test_updates_stopped_daemon_package_without_starting_it(self):
+        result = self.run_update(FIXTURE_DAEMON_RUNNING='false')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.events(), [
+            '--version', 'installer', '--version',
+            'app-server daemon update --from-cli --yes',
+        ])
+        self.assertIn('"installedVersion":"new"', result.stdout)
+        self.assertIn('"runningVersion":null', result.stdout)
+        self.assertIn('Update complete.', result.stdout)
 
     def test_refuses_other_installation(self):
         (self.root / 'codex').unlink()
