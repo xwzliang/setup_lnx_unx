@@ -21,6 +21,10 @@ command -v curl >/dev/null || { echo 'curl is required.' >&2; exit 1; }
 installer=$(mktemp)
 trap 'rm -f "$installer"' EXIT
 curl --fail --silent --show-error --location https://chatgpt.com/codex/install.sh --output "$installer"
-sh "$installer"
+CODEX_NON_INTERACTIVE=1 sh "$installer"
 "$codex_path" --version
-echo 'Update complete. Restart running Codex sessions to use the new version.'
+# The daemon owns a separate package; restarting alone can still run an old build.
+# This copies the updated CLI package and restarts an existing managed daemon.
+"$codex_path" app-server daemon update --from-cli --yes
+"$codex_path" app-server daemon version
+echo 'Update complete. Codex CLI and the managed app-server daemon package are synchronized.'

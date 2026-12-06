@@ -31,8 +31,8 @@
       ],
       "script": "packages/codex/scripts/update.sh",
       "interpreter": "bash",
-      "description": "Update standalone Codex CLI",
-      "effects": "Downloads and runs the official installer to update Codex; prints versions before and after. Restart existing sessions afterward.",
+      "description": "Update standalone Codex CLI and its managed app-server daemon",
+      "effects": "Runs the official installer without prompts, copies and pins the updated CLI package for the daemon, and restarts a running managed daemon when needed. May interrupt active or queued work; prints CLI and daemon versions.",
       "requires": [
         "curl"
       ],
