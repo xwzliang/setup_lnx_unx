@@ -36,7 +36,7 @@ Package availability depends on the OS release and configured repositories.
 | [bcmwl-kernel-source](../packages/bcmwl-kernel-source/package.json) | ubuntu: apt | — | Wifi adapter for laptop |
 | [bitcoin](../packages/bitcoin/package.json) | 1 install script(s) | — | Bitcoin |
 | [black](../packages/black/package.json) | ubuntu: pip, debian: pip, macos: pip | — | The uncompromising code formatter |
-| [blender](../packages/blender/package.json) | macos: brew | 2 configure/workflow script(s) | Blender for macOS with verified headless Python control for AI agents. |
+| [blender](../packages/blender/package.json) | macos: brew; 1 install script(s) | 2 configure/workflow script(s) | Blender for macOS and Ubuntu with verified headless Python control for AI agents. |
 | [browsh](../packages/browsh/package.json) | 2 install script(s) | — | Browsh |
 | [caddy](../packages/caddy/package.json) | macos: brew, ubuntu: snap | — | Fast, multi-platform web server with automatic HTTPS |
 | [calibre](../packages/calibre/package.json) | macos: brew | — | Calibre |

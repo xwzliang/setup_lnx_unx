@@ -179,12 +179,17 @@ To restore the daemon's independent production updates later, run
 It refuses npm/Homebrew installations and prints their respective update commands.
 You can also run `bash packages/codex/scripts/update.sh` directly (executes immediately).
 
-## Set up Blender for AI agents on macOS
+## Set up Blender for AI agents on macOS and Ubuntu
 
-Run `./setup setup blender --apply` from the repository root. It installs
-Blender with Homebrew and verifies that Blender can create, reopen, and render a
-temporary scene in background mode. To rerun the check on its own, use
-`./setup configure blender --apply`.
+Run `./setup setup blender --apply` from the repository root to install Blender
+and verify that it can create, reopen, and render a temporary scene in background
+mode. To rerun the check on its own, use `./setup configure blender --apply`.
+
+macOS uses Homebrew. Ubuntu uses the official Blender 5.3.0 Linux x86-64 archive,
+verifies its SHA-256 checksum, and installs it under `~/.local/opt` with a launcher
+at `~/.local/bin/blender`. The Ubuntu installer runs without `sudo` and requires a
+Python with `tarfile.data_filter` (available in Python 3.12 and patched older
+versions).
 
 On Apple Silicon, older builds such as Blender 5.2.3 can crash during Metal
 detection in a sandboxed agent. Run `brew upgrade --cask blender` and repeat the

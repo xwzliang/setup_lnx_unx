@@ -13,8 +13,12 @@ def find_blender():
     command = shutil.which("blender")
     if command:
         return command
-    for directory in (Path("/Applications"), Path.home() / "Applications"):
-        executable = directory / "Blender.app/Contents/MacOS/Blender"
+    if sys.platform == "darwin":
+        bundle = "Blender.app/Contents/MacOS/Blender"
+        candidates = (Path("/Applications") / bundle, Path.home() / "Applications" / bundle)
+    else:
+        candidates = (Path.home() / ".local/bin/blender",)
+    for executable in candidates:
         if executable.is_file() and os.access(executable, os.X_OK):
             return str(executable)
     raise FileNotFoundError("Blender was not found. Run ./setup setup blender --apply.")
@@ -29,7 +33,11 @@ def run_python(blender, script, script_args, blend=None):
     if blend is not None:
         command.append(str(blend.expanduser().resolve(strict=True)))
     command.extend(["--python", str(script), "--", *script_args])
-    return subprocess.run(command, cwd=script.parent).returncode
+    environment = os.environ.copy()
+    if sys.platform == "linux":
+        # OpenAL's PulseAudio probe can hang even in Blender's background mode.
+        environment.setdefault("ALSOFT_DRIVERS", "null")
+    return subprocess.run(command, cwd=script.parent, env=environment).returncode
 
 
 def verify(blender):

@@ -1,6 +1,6 @@
 {
   "name": "blender",
-  "description": "Blender for macOS with verified headless Python control for AI agents.",
+  "description": "Blender for macOS and Ubuntu with verified headless Python control for AI agents.",
   "install": {
     "macos": {
       "manager": "brew",
@@ -10,20 +10,35 @@
   },
   "references": [
     {
+      "path": "packages/blender/scripts/install_linux.py",
+      "os": ["ubuntu"],
+      "note": "Installer for the official Linux archive from https://www.blender.org/download/."
+    },
+    {
       "path": "packages/blender/scripts/agent.py",
-      "os": ["macos"],
+      "os": ["macos", "ubuntu"],
       "note": "Headless Blender launcher used by the verify-agent and python recipes."
     },
     {
       "path": "packages/blender/scripts/verify_scene.py",
-      "os": ["macos"],
+      "os": ["macos", "ubuntu"],
       "note": "Scene creation and rendering script executed by the verify-agent recipe."
     }
   ],
   "recipes": {
+    "linux-archive": {
+      "action": "install",
+      "os": ["ubuntu"],
+      "script": "packages/blender/scripts/install_linux.py",
+      "interpreter": "python3",
+      "description": "Install the official Blender 5.3.0 Linux x86-64 build for the current user.",
+      "effects": "Downloads and verifies the archive, installs it under ~/.local/opt, and links ~/.local/bin/blender.",
+      "requires": [],
+      "parameters": {}
+    },
     "verify-agent": {
       "action": "configure",
-      "os": ["macos"],
+      "os": ["macos", "ubuntu"],
       "script": "packages/blender/scripts/agent.py",
       "interpreter": "python3",
       "description": "Verify headless Blender Python control.",
@@ -33,7 +48,7 @@
     },
     "python": {
       "action": "run",
-      "os": ["macos"],
+      "os": ["macos", "ubuntu"],
       "script": "packages/blender/scripts/agent.py",
       "interpreter": "python3",
       "description": "Run a Python script with Blender's bpy API.",
@@ -47,8 +62,12 @@
     }
   },
   "defaults": {
+    "install": {
+      "ubuntu": "linux-archive"
+    },
     "configure": {
-      "macos": "verify-agent"
+      "macos": "verify-agent",
+      "ubuntu": "verify-agent"
     }
   }
 }
