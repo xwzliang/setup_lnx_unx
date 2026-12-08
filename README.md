@@ -179,6 +179,33 @@ To restore the daemon's independent production updates later, run
 It refuses npm/Homebrew installations and prints their respective update commands.
 You can also run `bash packages/codex/scripts/update.sh` directly (executes immediately).
 
+## Set up Blender for AI agents on macOS
+
+Run `./setup setup blender --apply` from the repository root. It installs
+Blender with Homebrew and verifies that Blender can create, reopen, and render a
+temporary scene in background mode. To rerun the check on its own, use
+`./setup configure blender --apply`.
+
+On Apple Silicon, older builds such as Blender 5.2.3 can crash during Metal
+detection in a sandboxed agent. Run `brew upgrade --cask blender` and repeat the
+check. Blender 5.3.0 passed under the Codex sandbox on macOS.
+[Blender's Metal startup fix](https://projects.blender.org/blender/blender/commit/19726af88c0380820c1b49e89b265b9d67e793d8).
+
+A shell-capable agent can write a Python script that imports `bpy` to inspect
+scenes, edit objects, save projects, and render. Give the agent this command
+from the repository root, using absolute paths for the script and input file.
+
+```sh
+./setup run blender --recipe python --apply -- \
+  --blend "/absolute/path/to/input.blend" "/absolute/path/to/job.py" -- output.blend
+```
+
+Omit `--blend` to start with Blender's factory scene. Script arguments follow
+Blender's `--` in `sys.argv`. The job runs from the script's directory, so
+relative Python output paths resolve there. Python exceptions produce a failed
+command. Each job uses a separate background process and leaves any open Blender
+window alone. See the [Blender command-line manual](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html).
+
 ## Set up Home Assistant OS
 
 Provision and configure a clean Home Assistant OS VM on Proxmox, or move an

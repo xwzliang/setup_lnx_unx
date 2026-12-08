@@ -1,0 +1,54 @@
+{
+  "name": "blender",
+  "description": "Blender for macOS with verified headless Python control for AI agents.",
+  "install": {
+    "macos": {
+      "manager": "brew",
+      "package": "blender",
+      "options": ["--cask"]
+    }
+  },
+  "references": [
+    {
+      "path": "packages/blender/scripts/agent.py",
+      "os": ["macos"],
+      "note": "Headless Blender launcher used by the verify-agent and python recipes."
+    },
+    {
+      "path": "packages/blender/scripts/verify_scene.py",
+      "os": ["macos"],
+      "note": "Scene creation and rendering script executed by the verify-agent recipe."
+    }
+  ],
+  "recipes": {
+    "verify-agent": {
+      "action": "configure",
+      "os": ["macos"],
+      "script": "packages/blender/scripts/agent.py",
+      "interpreter": "python3",
+      "description": "Verify headless Blender Python control.",
+      "effects": "Creates, reopens, and renders a test scene in a temporary directory.",
+      "requires": [],
+      "parameters": {}
+    },
+    "python": {
+      "action": "run",
+      "os": ["macos"],
+      "script": "packages/blender/scripts/agent.py",
+      "interpreter": "python3",
+      "description": "Run a Python script with Blender's bpy API.",
+      "effects": "Runs the supplied Python script in headless Blender from the script's directory.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "[--blend /path/to/input.blend] /path/to/job.py [-- SCRIPT_ARGS ...]"
+      }
+    }
+  },
+  "defaults": {
+    "configure": {
+      "macos": "verify-agent"
+    }
+  }
+}
