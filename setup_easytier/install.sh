@@ -49,6 +49,25 @@ relay_network_whitelist = "{name}"
 p.replace('home.toml')
 PY
 fi
+python3 - <<'PY'
+import os
+from pathlib import Path
+import tempfile
+import tomllib
+
+path = Path('home.toml')
+original = path.read_bytes()
+relay = 'tcp://easytier-us.slarker.me:11010'
+if not any(peer.get('uri') == relay for peer in tomllib.loads(original.decode()).get('peer', [])):
+    updated = original + f'\n[[peer]]\nuri = "{relay}"\n'.encode()
+    tomllib.loads(updated.decode())
+    with tempfile.NamedTemporaryFile(prefix='home.toml.backup.', dir='.', delete=False) as backup:
+        backup.write(original)
+    print(f'EasyTier configuration backup: {backup.name}')
+    with tempfile.NamedTemporaryFile(prefix='home.toml.new.', dir='.', delete=False) as output:
+        output.write(updated)
+    os.replace(output.name, path)
+PY
 umask 022
 cat >/etc/systemd/system/easytier-home.service <<'UNIT'
 [Unit]
