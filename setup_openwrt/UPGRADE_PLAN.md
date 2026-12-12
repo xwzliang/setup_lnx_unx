@@ -1,15 +1,25 @@
 # ImmortalWrt migration and recovery plan
 
-Status: planning only; no firmware installation, reboot, disk writes or migration
-has been performed. Proposed scripts below do not exist yet. Reconfirm versions
-and hardware state before execution. Overlay expansion remains deferred.
+Status (2026-11-24): the router booted ImmortalWrt 25.12.2 from the prepared USB
+and passed automatic health acceptance. OpenClash 0.48.002 and the existing
+Mihomo core are running with a 27.7 GiB extroot. The original SSD OS and Docker
+data remain intact; its backed-up GRUB menu now supports a timed USB trial.
+VM tests covered failure rollback, provider/service policy, and reboot persistence.
+The first USB 3 connection failed during preparation; the reconnected USB 2 port
+passed uncached spot-checks, firmware read-back, filesystem checks and cutover.
+See `usb_upgrade/README.md`, `prepare_upgrade_usb.py`, `install_upgrade_trial.py`,
+`monitor_upgrade.py` and `restore_upgrade_services.py` for the reusable workflow.
+Failure before the early Linux trial service, or a hard hang without a hardware
+watchdog, still requires local console recovery.
+The broader migration/acceptance requirements below still apply. The selected
+production kill-switch and DNS-protection states are now OFF and must be retained.
 
 ## Objective and known baseline
 
 Migrate ImmortalWrt 21.02.7 to a tested stable release with compatible OpenClash
 and Mihomo, preserving local administration, DHCP reservations, WireGuard, Docker
 subconverter, subscription preference/regional fallback, split DNS, explicit DIRECT
-rules, IoT exceptions, IPv6-disabled policy and fail-closed forwarding.
+rules, IoT exceptions, IPv6-disabled policy and the user-selected protection states.
 
 As checked on 2026-11-05, official downloads list 25.12.2 for x86/64. Treat this as
 an initial candidate, not an automatically approved target or a floating `latest`.

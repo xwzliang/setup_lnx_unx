@@ -1,0 +1,32 @@
+#!/bin/sh /etc/rc.common
+# Preserve the former PassWall Home SOCKS service using the same microsocks core.
+START=98
+STOP=15
+USE_PROCD=1
+start_user() {
+    local section="$1" enabled type port auth username password
+    config_get enabled "$section" enable 0
+    [ "$enabled" = 1 ] || return 0
+    config_get type "$section" type
+    config_get port "$section" port
+    config_get auth "$section" auth
+    config_get username "$section" username
+    config_get password "$section" password
+    [ "$type" = Socks ] && [ "$port" = 7789 ] && [ "$auth" = 1 ] || return 1
+    [ -n "$username" ] && [ -n "$password" ] || return 1
+    procd_open_instance "$section"
+    procd_set_param command /usr/bin/microsocks -i 0.0.0.0 -p "$port" -u "$username" -P "$password"
+    procd_set_param respawn 3600 5 5
+    # Match the former service identity. OpenClash reserves nobody's group for
+    # its own outbound bypass; using it here would bypass SOCKS traffic too.
+    procd_close_instance
+}
+start_service() {
+    local enabled
+    # Refuse to expose this listener without the migrated ingress restriction.
+    nft list chain inet fw4 setup_service_guard | grep -q 7789 || return 1
+    config_load usb_home_socks
+    config_get enabled global enable 0
+    [ "$enabled" = 1 ] || return 0
+    config_foreach start_user user
+}
