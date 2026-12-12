@@ -1,0 +1,16 @@
+{
+  "name": "plezy",
+  "description": "Client for Plex, Jellyfin and Emby media servers",
+  "install": {
+    "macos": {
+      "manager": "brew",
+      "package": "plezy",
+      "options": [
+        "--cask"
+      ]
+    }
+  },
+  "notes": [
+    "Homebrew cask from https://plezy.app/ (requires macOS >= 14)."
+  ]
+}

@@ -172,6 +172,7 @@ Package availability depends on the OS release and configured repositories.
 | [phddns](../packages/phddns/package.json) | 1 install script(s) | — | Phddns |
 | [picom](../packages/picom/package.json) | ubuntu: apt | — | picom is a compositor for X11, based on xcompmgr. In addition to shadows, fading and translucency, picom implements window frame opacity control, inactive window transparency, and shadows on argb windows |
 | [pipenv](../packages/pipenv/package.json) | ubuntu: pip, debian: pip, macos: pip | — | Python Dev Workflow for Humans |
+| [plezy](../packages/plezy/package.json) | macos: brew | — | Client for Plex, Jellyfin and Emby media servers |
 | [poppler](../packages/poppler/package.json) | macos: brew, ubuntu: apt, debian: apt | — | PDF rendering library |
 | [postgresql](../packages/postgresql/package.json) | ubuntu: apt, macos: brew, debian: apt | — | object-relational SQL database |
 | [postman](../packages/postman/package.json) | ubuntu: snap, macos: brew; 1 install script(s) | — | Postman |
