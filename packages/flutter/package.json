@@ -1,7 +1,15 @@
 {
   "name": "flutter",
-  "description": "Flutter",
-  "install": {},
+  "description": "Flutter SDK and macOS development toolchain setup.",
+  "install": {
+    "macos": {
+      "manager": "brew",
+      "package": "flutter",
+      "options": [
+        "--cask"
+      ]
+    }
+  },
   "references": [
     {
       "path": "packages/flutter/scripts/apps/flutter_linux_install.sh",
@@ -15,7 +23,7 @@
       "os": [
         "macos"
       ],
-      "note": "Migrated workflow; inspect prerequisites, pinned versions, paths, and side effects before applying."
+      "note": "Installs CocoaPods via Homebrew, enables macOS desktop support, checks Xcode prerequisites, and runs flutter doctor."
     }
   ],
   "recipes": {
@@ -34,27 +42,28 @@
       ],
       "parameters": {}
     },
-    "flutter-mac-install": {
-      "action": "install",
+    "flutter-mac-configure": {
+      "action": "configure",
       "os": [
         "macos"
       ],
       "script": "packages/flutter/scripts/apps/flutter_mac_install.sh",
       "interpreter": "bash",
-      "description": "flutter mac install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "description": "Configure Flutter development toolchain on macOS",
+      "effects": "Installs CocoaPods via Homebrew if missing, enables Flutter macOS desktop support, checks Xcode prerequisites, and runs flutter doctor.",
       "requires": [
-        "git",
         "brew",
-        "sudo"
+        "flutter"
       ],
       "parameters": {}
     }
   },
   "defaults": {
     "install": {
-      "ubuntu": "flutter-linux-install",
-      "macos": "flutter-mac-install"
+      "ubuntu": "flutter-linux-install"
+    },
+    "configure": {
+      "macos": "flutter-mac-configure"
     }
   }
 }

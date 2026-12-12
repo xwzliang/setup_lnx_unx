@@ -81,7 +81,7 @@ Package availability depends on the OS release and configured repositories.
 | [firefox](../packages/firefox/package.json) | macos: brew | — | Firefox |
 | [fish](../packages/fish/package.json) | ubuntu: apt, macos: brew, debian: apt | 1 configure/workflow script(s) | fish is a smart and user-friendly command line shell for Linux, macOS, and the rest of the family |
 | [flake8](../packages/flake8/package.json) | ubuntu: pip, debian: pip, macos: pip | — | flake8 is a python tool that glues together pep8, pyflakes, mccabe, and third-party plugins to check the style and quality of some python code |
-| [flutter](../packages/flutter/package.json) | 2 install script(s) | — | Flutter |
+| [flutter](../packages/flutter/package.json) | macos: brew; 1 install script(s) | 1 configure/workflow script(s) | Flutter SDK and macOS development toolchain setup. |
 | [fluxgym](../packages/fluxgym/package.json) | — | 1 configure/workflow script(s) | Fluxgym |
 | [font](../packages/font/package.json) | 1 install script(s) | — | Font |
 | [fzf](../packages/fzf/package.json) | ubuntu: apt, macos: brew, debian: apt | — | fzf is a general-purpose command-line fuzzy finder. |
