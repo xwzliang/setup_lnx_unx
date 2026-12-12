@@ -1,5 +1,8 @@
 {
   "name": "plezy",
+  "aliases": [
+    "plezy-ipad"
+  ],
   "description": "Client for Plex, Jellyfin and Emby media servers",
   "install": {
     "macos": {
@@ -10,7 +13,53 @@
       ]
     }
   },
+  "references": [
+    {
+      "path": "packages/plezy/scripts/install_ipad.py",
+      "os": [
+        "macos"
+      ],
+      "note": "Downloads plezy-ios.ipa from GitHub Releases and installs it on an iPad via WatchBridge."
+    }
+  ],
   "notes": [
-    "Homebrew cask from https://plezy.app/ (requires macOS >= 14)."
-  ]
+    "Homebrew cask from https://plezy.app/ (requires macOS >= 14).",
+    "The install-ipad recipe requires WatchBridge.app installed locally (~/Applications/WatchBridge.app or /Applications/WatchBridge.app) with a saved Apple ID and signing key.",
+    "Connect the iPad over USB or ensure it is reachable on Wi-Fi with an existing macOS pairing record. Pass --set IPAD_NAME=... or --set IPAD_UDID=... when multiple iPads are connected."
+  ],
+  "recipes": {
+    "install-ipad": {
+      "action": "run",
+      "os": [
+        "macos"
+      ],
+      "script": "packages/plezy/scripts/install_ipad.py",
+      "interpreter": "python3",
+      "description": "Download the latest Plezy IPA from GitHub Releases and install it on an iPad via WatchBridge",
+      "effects": "Downloads plezy-ios.ipa from edde746/plezy GitHub Releases into ~/.cache/plezy-ipa, signs it using WatchBridge's saved Apple ID and signing certificate, and installs it onto the selected iPad over USB or Wi-Fi.",
+      "requires": [
+        "python3"
+      ],
+      "parameters": {
+        "PLEZY_TAG": {
+          "description": "GitHub release tag to install (or 'latest')",
+          "default": "latest"
+        },
+        "IPAD_NAME": {
+          "description": "Target iPad name when multiple iPads are connected"
+        },
+        "IPAD_UDID": {
+          "description": "Target iPad UDID when multiple iPads are connected"
+        },
+        "WATCHBRIDGE_TRANSPORT": {
+          "description": "Device transport preference: auto, usb, or wifi",
+          "default": "auto"
+        }
+      },
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--list-devices] [--dry-run] [--tag TAG] [--device UDID] [--device-name NAME] [--transport auto|usb|wifi] [--ipa PATH]"
+      }
+    }
+  }
 }
