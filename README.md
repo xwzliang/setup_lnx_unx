@@ -281,7 +281,7 @@ replacing the installed app. The download version remains explicitly pinned.
 ./setup run plezy --recipe install-ipad --apply
 ```
 
-Downloads `plezy-ios.ipa` from `edde746/plezy` GitHub Releases into
+Downloads `plezy-ios.ipa` from `xwzliang/plezy` GitHub Releases into
 `~/.cache/plezy-ipa`, verifies its SHA-256 digest when published, and invokes
 WatchBridge's CLI (`--install-ipa`) to sign and install it onto a connected
 iPad over USB (preferred) or Wi-Fi using WatchBridge's saved Apple ID and

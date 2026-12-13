@@ -85,15 +85,17 @@ class PlezyInstallTests(unittest.TestCase):
             cache_dir = pathlib.Path(tmp)
             with mock.patch.object(plezy.urllib.request, "urlopen", side_effect=fake_urlopen):
                 first_path, first_tag = plezy.download_release_ipa(
-                    "edde746/plezy", "latest", "plezy-ios.ipa", cache_dir
+                    "xwzliang/plezy", "latest", "plezy-ios.ipa", cache_dir
                 )
+                self.assertEqual(plezy.DEFAULT_REPO, "xwzliang/plezy")
                 self.assertEqual(first_tag, "2.26.0")
+                self.assertIn("xwzliang_plezy", str(first_path))
                 self.assertEqual(first_path.read_bytes(), ipa_bytes)
                 self.assertEqual(len(calls), 2)
 
                 # Second call should reuse the verified cached IPA without downloading again.
                 second_path, second_tag = plezy.download_release_ipa(
-                    "edde746/plezy", "latest", "plezy-ios.ipa", cache_dir
+                    "xwzliang/plezy", "latest", "plezy-ios.ipa", cache_dir
                 )
                 self.assertEqual(second_path, first_path)
                 self.assertEqual(second_tag, "2.26.0")

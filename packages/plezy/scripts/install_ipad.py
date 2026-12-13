@@ -16,7 +16,7 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
-DEFAULT_REPO = "edde746/plezy"
+DEFAULT_REPO = "xwzliang/plezy"
 DEFAULT_ASSET = "plezy-ios.ipa"
 DEFAULT_CACHE_DIR = pathlib.Path.home() / ".cache" / "plezy-ipa"
 DEFAULT_WATCHBRIDGE_PATHS = (
@@ -139,8 +139,9 @@ def download_release_ipa(
 
     want_sha = expected_sha256(asset)
     want_size = asset.get("size")
+    safe_repo = repo.replace("/", "_")
     safe_tag = resolved_tag.replace("/", "_")
-    target_dir = cache_dir / safe_tag
+    target_dir = cache_dir / safe_repo / safe_tag
     target_path = target_dir / asset_name
 
     if target_path.is_file() and not force_download:

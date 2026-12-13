@@ -36,11 +36,15 @@
       "script": "packages/plezy/scripts/install_ipad.py",
       "interpreter": "python3",
       "description": "Download the latest Plezy IPA from GitHub Releases and install it on an iPad via WatchBridge",
-      "effects": "Downloads plezy-ios.ipa from edde746/plezy GitHub Releases into ~/.cache/plezy-ipa, signs it using WatchBridge's saved Apple ID and signing certificate, and installs it onto the selected iPad over USB or Wi-Fi.",
+      "effects": "Downloads plezy-ios.ipa from xwzliang/plezy GitHub Releases into ~/.cache/plezy-ipa, signs it using WatchBridge's saved Apple ID and signing certificate, and installs it onto the selected iPad over USB or Wi-Fi.",
       "requires": [
         "python3"
       ],
       "parameters": {
+        "PLEZY_REPO": {
+          "description": "GitHub repository in owner/name form",
+          "default": "xwzliang/plezy"
+        },
         "PLEZY_TAG": {
           "description": "GitHub release tag to install (or 'latest')",
           "default": "latest"
