@@ -1,4 +1,4 @@
-"""Offline unit tests for the Plezy iPad WatchBridge installer."""
+"""Offline unit tests for the Plezy iOS/iPadOS WatchBridge installer."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import hashlib
 import importlib.util
 import io
 import json
-import os
 import pathlib
 import stat
 import tempfile
@@ -14,9 +13,9 @@ import unittest
 from unittest import mock
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "packages" / "plezy" / "scripts" / "install_ipad.py"
+SCRIPT_PATH = REPO_ROOT / "packages" / "plezy" / "scripts" / "install_ios.py"
 
-SPEC = importlib.util.spec_from_file_location("plezy_install_ipad", SCRIPT_PATH)
+SPEC = importlib.util.spec_from_file_location("plezy_install_ios", SCRIPT_PATH)
 assert SPEC and SPEC.loader
 plezy = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(plezy)
@@ -109,7 +108,7 @@ class PlezyInstallTests(unittest.TestCase):
             binary.write_text("#!/bin/sh\n", encoding="utf-8")
             self.assertEqual(plezy.find_watchbridge_binary(str(app_bundle)), binary)
 
-    def test_main_installs_local_ipa_via_mock_watchbridge(self) -> None:
+    def test_main_installs_on_single_device_class(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = pathlib.Path(tmp)
             ipa_path = tmp_path / "plezy-ios.ipa"
@@ -123,9 +122,9 @@ pathlib.Path({str(args_log)!r}).write_text(json.dumps(sys.argv[1:]))
 print(json.dumps({{
     "schema": 1,
     "installed": True,
-    "deviceUdid": "00008110-FAKE",
-    "deviceName": "Test iPad Mini",
-    "deviceClass": "iPad",
+    "deviceUdid": "00008130-FAKE",
+    "deviceName": "Test iPhone",
+    "deviceClass": "iPhone",
     "transport": "appleDaemonUsb",
     "bundleId": "com.edde746.plezy",
     "signedBundleId": "com.edde746.plezy.TEAM123",
@@ -144,8 +143,10 @@ print(json.dumps({{
                         str(ipa_path),
                         "--watchbridge-bin",
                         str(fake_bin),
+                        "--device-class",
+                        "iphone",
                         "--device-name",
-                        "Test iPad Mini",
+                        "Test iPhone",
                         "--transport",
                         "usb",
                     ]
@@ -157,18 +158,68 @@ print(json.dumps({{
                 [
                     "--install-ipa",
                     str(ipa_path),
-                    "--device-class",
-                    "iPad",
                     "--transport",
                     "usb",
+                    "--device-class",
+                    "iPhone",
                     "--device-name",
-                    "Test iPad Mini",
+                    "Test iPhone",
                 ],
             )
-            self.assertIn("Test iPad Mini", buf.getvalue())
+            self.assertIn("Test iPhone", buf.getvalue())
             self.assertIn("com.edde746.plezy.TEAM123", buf.getvalue())
 
-    def test_multiple_ipads_error_lists_candidates(self) -> None:
+    def test_main_all_device_class_deduplicates_and_installs_each_device(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            ipa_path = tmp_path / "plezy-ios.ipa"
+            ipa_path.write_bytes(b"PK\x03\x04fake")
+            calls_log = tmp_path / "calls.jsonl"
+            fake_bin = tmp_path / "iloader"
+            fake_bin.write_text(
+                f"""#!/usr/bin/env python3
+import json, pathlib, sys
+args = sys.argv[1:]
+with pathlib.Path({str(calls_log)!r}).open("a") as fh:
+    fh.write(json.dumps(args) + "\\n")
+if args[0] == "--list-devices":
+    print(json.dumps({{
+        "schema": 1,
+        "ok": True,
+        "devices": [
+            {{"udid": "IPAD-1", "name": "My iPad", "deviceClass": "iPad", "connectionType": "Network"}},
+            {{"udid": "IPHONE-1", "name": "My iPhone", "deviceClass": "iPhone", "connectionType": "Network"}},
+            {{"udid": "IPHONE-1", "name": "My iPhone", "deviceClass": "iPhone", "connectionType": "USB"}},
+        ],
+    }}))
+else:
+    udid = args[args.index("--device") + 1]
+    print(json.dumps({{
+        "schema": 1,
+        "installed": True,
+        "deviceUdid": udid,
+        "deviceName": "My iPad" if udid == "IPAD-1" else "My iPhone",
+        "deviceClass": "iPad" if udid == "IPAD-1" else "iPhone",
+        "transport": "appleDaemonUsb",
+        "bundleId": "com.edde746.plezy",
+        "signedBundleId": "com.edde746.plezy.TEAM123",
+    }}))
+""",
+                encoding="utf-8",
+            )
+            fake_bin.chmod(fake_bin.stat().st_mode | stat.S_IXUSR)
+
+            buf = io.StringIO()
+            with mock.patch("sys.stdout", buf):
+                rc = plezy.main(["--ipa", str(ipa_path), "--watchbridge-bin", str(fake_bin)])
+            self.assertEqual(rc, 0)
+            calls = [json.loads(line) for line in calls_log.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(calls[0][0], "--list-devices")
+            installed_udids = [c[c.index("--device") + 1] for c in calls[1:]]
+            self.assertEqual(installed_udids, ["IPAD-1", "IPHONE-1"])
+
+    def test_multiple_devices_error_lists_candidates(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = pathlib.Path(tmp)
             ipa_path = tmp_path / "plezy-ios.ipa"
@@ -183,8 +234,8 @@ print(json.dumps({
     "blocker": "multipleDevicesMatched",
     "detail": "Multiple devices matched",
     "candidates": [
-        {"udid": "IPAD-1", "name": "iPad Mini", "connectionType": "Network"},
-        {"udid": "IPAD-2", "name": "iPad Pro", "connectionType": "USB"}
+        {"udid": "IPAD-1", "name": "iPad Mini", "deviceClass": "iPad", "connectionType": "Network"},
+        {"udid": "IPAD-2", "name": "iPad Pro", "deviceClass": "iPad", "connectionType": "USB"}
     ]
 }))
 sys.exit(1)
@@ -195,7 +246,16 @@ sys.exit(1)
 
             err_buf = io.StringIO()
             with mock.patch("sys.stderr", err_buf):
-                rc = plezy.main(["--ipa", str(ipa_path), "--watchbridge-bin", str(fake_bin)])
+                rc = plezy.main(
+                    [
+                        "--ipa",
+                        str(ipa_path),
+                        "--device-class",
+                        "iPad",
+                        "--watchbridge-bin",
+                        str(fake_bin),
+                    ]
+                )
             self.assertEqual(rc, 1)
             err_text = err_buf.getvalue()
             self.assertIn("IPAD-1", err_text)

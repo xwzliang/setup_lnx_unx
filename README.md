@@ -273,17 +273,21 @@ The app installer discovers the executable case-insensitively at any archive dep
 and keeps companion files together. Missing or ambiguous executables abort before
 replacing the installed app. The download version remains explicitly pinned.
 
-## Install Plezy on iPad via WatchBridge
+## Install Plezy on iPhone and iPad via WatchBridge
 
 ```sh
-./setup run plezy --recipe install-ipad --apply -- --list-devices
-./setup run plezy --recipe install-ipad --apply -- --dry-run
-./setup run plezy --recipe install-ipad --apply
+./setup run plezy --recipe install-ios --apply -- --list-devices
+./setup run plezy --recipe install-ios --apply -- --dry-run
+./setup run plezy --recipe install-ios --apply
+./setup run plezy --recipe install-ios --apply -- --device-class iPhone
+./setup run plezy --recipe install-ios --apply -- --device-class iPad
 ```
 
 Downloads `plezy-ios.ipa` from `xwzliang/plezy` GitHub Releases into
 `~/.cache/plezy-ipa`, verifies its SHA-256 digest when published, and invokes
-WatchBridge's CLI (`--install-ipa`) to sign and install it onto a connected
-iPad over USB (preferred) or Wi-Fi using WatchBridge's saved Apple ID and
-signing certificate. Pass `--set IPAD_NAME=...` or `--set IPAD_UDID=...` when
-multiple iPads are connected, or `-- --tag <version>` to pin a release.
+WatchBridge's CLI (`--install-ipa`) to sign and install it onto connected
+iPhone and iPad devices over USB (preferred) or Wi-Fi using WatchBridge's
+saved Apple ID and signing certificate. By default `--device-class all`
+installs onto every connected iOS/iPadOS device; pass `--device-class iPad`,
+`--device-class iPhone`, `--set DEVICE_NAME=...`, or `--set DEVICE_UDID=...`
+to target a specific device, or `-- --tag <version>` to pin a release.

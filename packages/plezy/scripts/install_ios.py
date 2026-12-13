@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download Plezy's iOS/iPadOS IPA from GitHub Releases and install it on an iPad via WatchBridge."""
+"""Download Plezy's iOS/iPadOS IPA from GitHub Releases and install it on iPhone/iPad via WatchBridge."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from typing import Any
 
 DEFAULT_REPO = "xwzliang/plezy"
 DEFAULT_ASSET = "plezy-ios.ipa"
+DEFAULT_DEVICE_CLASS = "all"
 DEFAULT_CACHE_DIR = pathlib.Path.home() / ".cache" / "plezy-ipa"
 DEFAULT_WATCHBRIDGE_PATHS = (
     pathlib.Path.home() / "Applications" / "WatchBridge.app" / "Contents" / "MacOS" / "iloader",
@@ -41,11 +42,26 @@ class InstallError(RuntimeError):
     """Actionable error surfaced to the user."""
 
 
-def env_default(name: str, fallback: str | None = None) -> str | None:
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return fallback
-    return value.strip()
+def env_default(*names: str, fallback: str | None = None) -> str | None:
+    for name in names:
+        value = os.environ.get(name)
+        if value is not None and value.strip():
+            return value.strip()
+    return fallback
+
+
+def normalize_device_class(raw: str) -> str:
+    lowered = raw.strip().lower()
+    mapping = {
+        "all": "all",
+        "ipad": "iPad",
+        "iphone": "iPhone",
+    }
+    if lowered not in mapping:
+        raise argparse.ArgumentTypeError(
+            f"Unsupported device class '{raw}'. Expected iPad, iPhone, or all."
+        )
+    return mapping[lowered]
 
 
 def find_watchbridge_binary(explicit: str | None = None) -> pathlib.Path:
@@ -217,18 +233,43 @@ def format_device(device: dict[str, Any]) -> str:
     conn = device.get("connectionType", "?")
     version = device.get("version")
     product = device.get("productType")
-    extra = ", ".join(part for part in (product, f"iPadOS {version}" if version else None, conn) if part)
+    dev_class = device.get("deviceClass")
+    os_label = "iPadOS" if dev_class == "iPad" else "iOS"
+    extra = ", ".join(
+        part for part in (dev_class, product, f"{os_label} {version}" if version else None, conn) if part
+    )
     return f"{name} ({udid}) [{extra}]"
 
 
-def list_ipads(binary: pathlib.Path, transport: str) -> list[dict[str, Any]]:
-    cmd = ["--list-devices", "--device-class", "iPad", "--transport", transport]
+def list_devices(
+    binary: pathlib.Path,
+    transport: str,
+    device_class: str = DEFAULT_DEVICE_CLASS,
+) -> list[dict[str, Any]]:
+    cmd = ["--list-devices", "--transport", transport]
+    if device_class != "all":
+        cmd.extend(["--device-class", device_class])
     code, payload = run_watchbridge_json(binary, cmd)
     if code != 0 or not payload.get("ok"):
         blocker = payload.get("blocker", "unknown")
-        detail = payload.get("detail") or "Unable to list connected iPads."
+        detail = payload.get("detail") or "Unable to list connected devices."
         raise InstallError(f"WatchBridge device listing failed ({blocker}): {detail}")
     return list(payload.get("devices") or [])
+
+
+def deduplicate_devices(devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep one entry per UDID, preferring USB over Network."""
+    by_udid: dict[str, dict[str, Any]] = {}
+    for device in devices:
+        udid = device.get("udid")
+        if not udid:
+            continue
+        existing = by_udid.get(udid)
+        if existing is None or (
+            existing.get("connectionType") != "USB" and device.get("connectionType") == "USB"
+        ):
+            by_udid[udid] = device
+    return list(by_udid.values())
 
 
 def install_ipa_with_watchbridge(
@@ -237,6 +278,7 @@ def install_ipa_with_watchbridge(
     *,
     device_udid: str | None,
     device_name: str | None,
+    device_class: str | None,
     transport: str,
     app_data: str | None,
     account: str | None,
@@ -246,11 +288,11 @@ def install_ipa_with_watchbridge(
     cmd = [
         "--install-ipa",
         str(ipa_path),
-        "--device-class",
-        "iPad",
         "--transport",
         transport,
     ]
+    if device_class and device_class != "all":
+        cmd.extend(["--device-class", device_class])
     if device_udid:
         cmd.extend(["--device", device_udid])
     if device_name:
@@ -271,33 +313,49 @@ def install_ipa_with_watchbridge(
         lines = [f"WatchBridge install failed ({blocker}): {detail}"]
         candidates = payload.get("candidates")
         if isinstance(candidates, list) and candidates:
-            lines.append("Matching iPads:")
+            lines.append("Matching devices:")
             for item in candidates:
                 lines.append(f"  - {format_device(item)}")
-            lines.append("Re-run with --device <udid> or --device-name <name>.")
+            lines.append("Re-run with --device <udid>, --device-name <name>, or --device-class iPad|iPhone|all.")
         if payload.get("connectionProblem"):
             lines.append(f"Connection problem: {payload['connectionProblem']}")
         raise InstallError("\n".join(lines))
     return payload
 
 
+def print_install_summary(resolved_tag: str, result: dict[str, Any]) -> None:
+    device_name = result.get("deviceName", "device")
+    device_udid = result.get("deviceUdid", "?")
+    transport = result.get("transport", "?")
+    signed_id = result.get("signedBundleId") or result.get("bundleId") or "?"
+    expiry = result.get("profileExpiry")
+    expiry_str = ""
+    if isinstance(expiry, int):
+        dt = datetime.fromtimestamp(expiry, tz=timezone.utc).astimezone()
+        expiry_str = f", profile expires {dt.strftime('%Y-%m-%d %H:%M %Z')}"
+    print(
+        f"Installed Plezy ({resolved_tag}) as {signed_id} on {device_name} "
+        f"({device_udid}) via {transport}{expiry_str}."
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Download Plezy's IPA from GitHub Releases and install it on an iPad using WatchBridge."
+        description="Download Plezy's IPA from GitHub Releases and install it on iPhone/iPad using WatchBridge."
     )
     parser.add_argument(
         "--repo",
-        default=env_default("SETUP_PLEZY_REPO", DEFAULT_REPO),
+        default=env_default("SETUP_PLEZY_REPO", fallback=DEFAULT_REPO),
         help=f"GitHub repository in owner/name form (default: {DEFAULT_REPO}).",
     )
     parser.add_argument(
         "--tag",
-        default=env_default("SETUP_PLEZY_TAG", "latest"),
+        default=env_default("SETUP_PLEZY_TAG", fallback="latest"),
         help="GitHub release tag or 'latest' (default: latest).",
     )
     parser.add_argument(
         "--asset",
-        default=env_default("SETUP_PLEZY_ASSET", DEFAULT_ASSET),
+        default=env_default("SETUP_PLEZY_ASSET", fallback=DEFAULT_ASSET),
         help=f"Release asset filename to download (default: {DEFAULT_ASSET}).",
     )
     parser.add_argument(
@@ -307,7 +365,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--cache-dir",
-        default=env_default("SETUP_PLEZY_CACHE_DIR", str(DEFAULT_CACHE_DIR)),
+        default=env_default("SETUP_PLEZY_CACHE_DIR", fallback=str(DEFAULT_CACHE_DIR)),
         help=f"Directory to cache downloaded IPAs (default: {DEFAULT_CACHE_DIR}).",
     )
     parser.add_argument(
@@ -316,19 +374,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="Re-download the release IPA even if it already exists in the cache.",
     )
     parser.add_argument(
+        "--device-class",
+        type=normalize_device_class,
+        default=normalize_device_class(
+            env_default("SETUP_DEVICE_CLASS", fallback=DEFAULT_DEVICE_CLASS) or DEFAULT_DEVICE_CLASS
+        ),
+        help="Target device class: iPad, iPhone, or all connected devices (default: all).",
+    )
+    parser.add_argument(
         "--device",
-        default=env_default("SETUP_IPAD_UDID"),
-        help="Target iPad UDID. Optional when only one iPad is connected.",
+        default=env_default("SETUP_DEVICE_UDID", "SETUP_IPAD_UDID"),
+        help="Target device UDID. Overrides --device-class=all to install on one device.",
     )
     parser.add_argument(
         "--device-name",
-        default=env_default("SETUP_IPAD_NAME"),
-        help="Target iPad name (case-insensitive, apostrophes normalized).",
+        default=env_default("SETUP_DEVICE_NAME", "SETUP_IPAD_NAME"),
+        help="Target device name (case-insensitive, apostrophes normalized).",
     )
     parser.add_argument(
         "--transport",
         choices=("auto", "usb", "wifi"),
-        default=env_default("SETUP_WATCHBRIDGE_TRANSPORT", "auto"),
+        default=env_default("SETUP_WATCHBRIDGE_TRANSPORT", fallback="auto"),
         help="Device transport preference (default: auto, prefers USB then Wi-Fi).",
     )
     parser.add_argument(
@@ -359,12 +425,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--list-devices",
         action="store_true",
-        help="List connected iPads discovered by WatchBridge and exit.",
+        help="List connected iOS/iPadOS devices discovered by WatchBridge and exit.",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Resolve the release and target iPad without downloading or installing.",
+        help="Resolve the release and target device(s) without downloading or installing.",
     )
     return parser
 
@@ -377,17 +443,18 @@ def main(argv: list[str] | None = None) -> int:
         binary = find_watchbridge_binary(args.watchbridge_bin)
 
         if args.list_devices:
-            ipads = list_ipads(binary, args.transport)
-            if not ipads:
-                print("No connected iPads found via WatchBridge.")
+            devices = list_devices(binary, args.transport, args.device_class)
+            if not devices:
+                label = "devices" if args.device_class == "all" else f"{args.device_class} devices"
+                print(f"No connected {label} found via WatchBridge.")
                 return 1
-            print("Connected iPads:")
-            for ipad in ipads:
-                print(f"  - {format_device(ipad)}")
+            print("Connected devices:")
+            for device in devices:
+                print(f"  - {format_device(device)}")
             return 0
 
         if args.dry_run:
-            ipads = list_ipads(binary, args.transport)
+            devices = list_devices(binary, args.transport, args.device_class)
             if args.ipa:
                 ipa_desc = str(pathlib.Path(args.ipa).expanduser())
                 tag_desc = "local"
@@ -398,12 +465,13 @@ def main(argv: list[str] | None = None) -> int:
                 ipa_desc = asset.get("browser_download_url", args.asset)
             print(f"WatchBridge binary: {binary}")
             print(f"Plezy release: {tag_desc} ({ipa_desc})")
-            if ipads:
-                print("Connected iPads:")
-                for ipad in ipads:
-                    print(f"  - {format_device(ipad)}")
+            print(f"Target class: {args.device_class}")
+            if devices:
+                print("Connected devices:")
+                for device in devices:
+                    print(f"  - {format_device(device)}")
             else:
-                print("Connected iPads: none currently detected")
+                print("Connected devices: none currently detected")
             return 0
 
         if args.ipa:
@@ -420,32 +488,50 @@ def main(argv: list[str] | None = None) -> int:
                 force_download=args.force_download,
             )
 
-        print(f"Installing Plezy ({resolved_tag}) onto iPad via WatchBridge...")
+        if args.device_class == "all" and not args.device and not args.device_name:
+            discovered = deduplicate_devices(list_devices(binary, args.transport, "all"))
+            if not discovered:
+                raise InstallError("No connected iOS/iPadOS devices found via WatchBridge.")
+            failures: list[str] = []
+            for device in discovered:
+                udid = device["udid"]
+                name = device.get("name", udid)
+                print(f"Installing Plezy ({resolved_tag}) onto {name} ({udid}) via WatchBridge...")
+                try:
+                    result = install_ipa_with_watchbridge(
+                        binary,
+                        ipa_path,
+                        device_udid=udid,
+                        device_name=None,
+                        device_class=device.get("deviceClass"),
+                        transport=args.transport,
+                        app_data=args.app_data,
+                        account=args.account,
+                        team=args.team,
+                        close_running=not args.no_close_running,
+                    )
+                    print_install_summary(resolved_tag, result)
+                except InstallError as exc:
+                    failures.append(f"{name} ({udid}): {exc}")
+            if failures:
+                raise InstallError("One or more device installations failed:\n" + "\n".join(failures))
+            return 0
+
+        target_label = args.device_name or args.device or args.device_class
+        print(f"Installing Plezy ({resolved_tag}) onto {target_label} via WatchBridge...")
         result = install_ipa_with_watchbridge(
             binary,
             ipa_path,
             device_udid=args.device,
             device_name=args.device_name,
+            device_class=args.device_class,
             transport=args.transport,
             app_data=args.app_data,
             account=args.account,
             team=args.team,
             close_running=not args.no_close_running,
         )
-
-        device_name = result.get("deviceName", "iPad")
-        device_udid = result.get("deviceUdid", "?")
-        transport = result.get("transport", "?")
-        signed_id = result.get("signedBundleId") or result.get("bundleId") or "?"
-        expiry = result.get("profileExpiry")
-        expiry_str = ""
-        if isinstance(expiry, int):
-            dt = datetime.fromtimestamp(expiry, tz=timezone.utc).astimezone()
-            expiry_str = f", profile expires {dt.strftime('%Y-%m-%d %H:%M %Z')}"
-        print(
-            f"Installed Plezy ({resolved_tag}) as {signed_id} on {device_name} "
-            f"({device_udid}) via {transport}{expiry_str}."
-        )
+        print_install_summary(resolved_tag, result)
         return 0
     except InstallError as exc:
         print(f"Error: {exc}", file=sys.stderr)

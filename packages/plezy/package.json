@@ -1,6 +1,7 @@
 {
   "name": "plezy",
   "aliases": [
+    "plezy-ios",
     "plezy-ipad"
   ],
   "description": "Client for Plex, Jellyfin and Emby media servers",
@@ -15,28 +16,28 @@
   },
   "references": [
     {
-      "path": "packages/plezy/scripts/install_ipad.py",
+      "path": "packages/plezy/scripts/install_ios.py",
       "os": [
         "macos"
       ],
-      "note": "Downloads plezy-ios.ipa from GitHub Releases and installs it on an iPad via WatchBridge."
+      "note": "Downloads plezy-ios.ipa from GitHub Releases and installs it on iPhone/iPad via WatchBridge."
     }
   ],
   "notes": [
     "Homebrew cask from https://plezy.app/ (requires macOS >= 14).",
-    "The install-ipad recipe requires WatchBridge.app installed locally (~/Applications/WatchBridge.app or /Applications/WatchBridge.app) with a saved Apple ID and signing key.",
-    "Connect the iPad over USB or ensure it is reachable on Wi-Fi with an existing macOS pairing record. Pass --set IPAD_NAME=... or --set IPAD_UDID=... when multiple iPads are connected."
+    "The install-ios recipe requires WatchBridge.app installed locally (~/Applications/WatchBridge.app or /Applications/WatchBridge.app) with a saved Apple ID and signing key.",
+    "Connect your iPhone or iPad over USB or ensure it is reachable on Wi-Fi with an existing macOS pairing record. By default DEVICE_CLASS=all installs onto every connected iOS/iPadOS device; pass --set DEVICE_CLASS=iPad, --set DEVICE_CLASS=iPhone, --set DEVICE_NAME=..., or --set DEVICE_UDID=... to target one."
   ],
   "recipes": {
-    "install-ipad": {
+    "install-ios": {
       "action": "run",
       "os": [
         "macos"
       ],
-      "script": "packages/plezy/scripts/install_ipad.py",
+      "script": "packages/plezy/scripts/install_ios.py",
       "interpreter": "python3",
-      "description": "Download the latest Plezy IPA from GitHub Releases and install it on an iPad via WatchBridge",
-      "effects": "Downloads plezy-ios.ipa from xwzliang/plezy GitHub Releases into ~/.cache/plezy-ipa, signs it using WatchBridge's saved Apple ID and signing certificate, and installs it onto the selected iPad over USB or Wi-Fi.",
+      "description": "Download the latest Plezy IPA from GitHub Releases and install it on iPhone/iPad via WatchBridge",
+      "effects": "Downloads plezy-ios.ipa from xwzliang/plezy GitHub Releases into ~/.cache/plezy-ipa, signs it using WatchBridge's saved Apple ID and signing certificate, and installs it onto connected iPhone/iPad device(s) over USB or Wi-Fi.",
       "requires": [
         "python3"
       ],
@@ -49,11 +50,15 @@
           "description": "GitHub release tag to install (or 'latest')",
           "default": "latest"
         },
-        "IPAD_NAME": {
-          "description": "Target iPad name when multiple iPads are connected"
+        "DEVICE_CLASS": {
+          "description": "Target device class: iPad, iPhone, or all connected devices",
+          "default": "all"
         },
-        "IPAD_UDID": {
-          "description": "Target iPad UDID when multiple iPads are connected"
+        "DEVICE_NAME": {
+          "description": "Target device name to install on a single device"
+        },
+        "DEVICE_UDID": {
+          "description": "Target device UDID to install on a single device"
         },
         "WATCHBRIDGE_TRANSPORT": {
           "description": "Device transport preference: auto, usb, or wifi",
@@ -62,7 +67,7 @@
       },
       "arguments": {
         "minimum": 0,
-        "usage": "[--list-devices] [--dry-run] [--tag TAG] [--device UDID] [--device-name NAME] [--transport auto|usb|wifi] [--ipa PATH]"
+        "usage": "[--list-devices] [--dry-run] [--tag TAG] [--device-class all|iPad|iPhone] [--device UDID] [--device-name NAME] [--transport auto|usb|wifi] [--ipa PATH]"
       }
     }
   }
