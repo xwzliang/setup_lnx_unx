@@ -17,6 +17,24 @@
         "python3"
       ],
       "parameters": {}
+    },
+    "refresh-devices": {
+      "action": "run",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "script": "packages/xiaomi-home-auto-refresh/scripts/xiaomi_home_auto_refresh.py",
+      "interpreter": "python3",
+      "description": "Preview or apply a Xiaomi Home device refresh",
+      "effects": "Contacts the local Home Assistant instance and previews the options flow. A separate script --apply flag confirms additions with zero removals.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "[--config-dir DIR] run [--apply] [--json]"
+      }
     }
   },
   "defaults": {

@@ -1,4 +1,4 @@
-Run `python3 setup_easytier/wireguard_portal.py` after installing the EasyTier
+Run `./setup configure easytier --recipe configure-wireguard --apply` after installing the EasyTier
 home gateway. It enables the UDP portal, selects the local exit gateway, and
 exports one iPhone tunnel under ~/.local/state/easytier-home/Home-EasyTier.conf
 with owner-only permissions. A configuration change creates a private backup on
@@ -9,7 +9,7 @@ or archive. Disconnect other VPNs during testing. The default endpoint is the
 VM's LAN address. Test for a recent handshake on home Wi-Fi. For remote use,
 provide an existing reachable UDP forward to the portal on VM port 11013:
 
-    python3 setup_easytier/wireguard_portal.py --endpoint vpn.example.net:11013
+    ./setup configure easytier --recipe configure-wireguard --apply -- --endpoint vpn.example.net:11013
 
 Reimport the updated profile. A home router behind ISP NAT requires an upstream
 mapping or a public UDP relay with an outbound path from home. EasyTier public

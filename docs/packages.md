@@ -68,6 +68,7 @@ Package availability depends on the OS release and configured repositories.
 | [dotfiles](../packages/dotfiles/package.json) | — | 1 configure/workflow script(s) | Dotfiles |
 | [douyin](../packages/douyin/package.json) | — | 1 configure/workflow script(s) | Douyin |
 | [dropbox](../packages/dropbox/package.json) | 1 install script(s) | 1 configure/workflow script(s) | Dropbox |
+| [easytier](../packages/easytier/package.json) | 1 install script(s) | 1 configure/workflow script(s) | Install an EasyTier home gateway and configure its WireGuard portal |
 | [elinks](../packages/elinks/package.json) | ubuntu: apt, macos: brew | — | Full-Featured Text web Browser, advanced and well-established feature-rich text mode web browser |
 | [emacs](../packages/emacs/package.json) | ubuntu: snap; 3 install script(s) | 1 configure/workflow script(s) | Extensible text editor |
 | [entr](../packages/entr/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Run arbitrary commands when files change |
@@ -105,6 +106,7 @@ Package availability depends on the OS release and configured repositories.
 | [grep](../packages/grep/package.json) | macos: brew | — | Grep |
 | [guacamole](../packages/guacamole/package.json) | — | — | Guacamole |
 | [hfsprogs](../packages/hfsprogs/package.json) | ubuntu: apt | — | Hfsprogs |
+| [homeassistant](../packages/homeassistant/package.json) | 1 install script(s) | 7 configure/workflow script(s) | Provision, configure, and migrate Home Assistant OS |
 | [hover](../packages/hover/package.json) | ubuntu: go, debian: go, macos: go | — | Hover is a simple build tool to create Flutter desktop applications |
 | [iina](../packages/iina/package.json) | macos: brew | 1 configure/workflow script(s) | Iina |
 | [imagemagick](../packages/imagemagick/package.json) | ubuntu: apt, macos: brew, debian: apt | 1 configure/workflow script(s) | Image conversion and processing |
@@ -161,7 +163,9 @@ Package availability depends on the OS release and configured repositories.
 | [nvidia](../packages/nvidia/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Nvidia |
 | [ocrmypdf](../packages/ocrmypdf/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Ocrmypdf |
 | [openjdk@8](../packages/openjdk@8/package.json) | macos: brew | — | Install old java 8 for some programs |
+| [openmediavault](../packages/openmediavault/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Install and configure OpenMediaVault on Proxmox |
 | [openssh-server](../packages/openssh-server/package.json) | ubuntu: apt, debian: apt | — | A powerful collection of tools for remote control |
+| [openwrt](../packages/openwrt/package.json) | 4 install script(s) | 22 configure/workflow script(s) | Install ImmortalWrt and manage OpenWrt routers and OpenClash |
 | [openwrt-certificate](../packages/openwrt-certificate/package.json) | — | 1 configure/workflow script(s) | Openwrt certificate |
 | [p7zip](../packages/p7zip/package.json) | ubuntu: apt | — | p7zip is the Unix command-line port of 7-Zip, a file archiver that handles the 7z format which features very high compression ratios |
 | [p7zip-full](../packages/p7zip-full/package.json) | ubuntu: apt, debian: apt | — | p7zip-full provides utilities to pack and unpack 7z archives within a shell or using a GUI (such as Ark, File Roller or Nautilus), Additionally, it provides the 7z and 7za commands |
@@ -180,6 +184,7 @@ Package availability depends on the OS release and configured repositories.
 | [private-vpn](../packages/private-vpn/package.json) | 1 install script(s) | — | Private vpn |
 | [privoxy](../packages/privoxy/package.json) | ubuntu: apt, macos: brew, debian: apt | 1 configure/workflow script(s) | Privoxy |
 | [progress](../packages/progress/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Linux tool to show progress for cp, mv, dd, ... |
+| [proxmox](../packages/proxmox/package.json) | 1 install script(s) | 1 configure/workflow script(s) | Build an unattended Proxmox VE installer and provision VM profiles |
 | [proxmox-autologin](../packages/proxmox-autologin/package.json) | — | 1 configure/workflow script(s) | Proxmox console autologin workflow |
 | [proxy](../packages/proxy/package.json) | — | 2 configure/workflow script(s) | Proxy |
 | [proxychains](../packages/proxychains/package.json) | macos: brew, ubuntu: apt, debian: apt | 1 configure/workflow script(s) | Proxychains |
@@ -221,6 +226,7 @@ Package availability depends on the OS release and configured repositories.
 | [sshfs](../packages/sshfs/package.json) | ubuntu: apt, debian: apt | — | filesystem client based on SSH File Transfer Protocol |
 | [subsync](../packages/subsync/package.json) | 1 install script(s) | — | Subsync |
 | [systemd](../packages/systemd/package.json) | — | 1 configure/workflow script(s) | Systemd |
+| [tailscale](../packages/tailscale/package.json) | 1 install script(s) | — | Deploy a Tailscale subnet router and exit node on Proxmox |
 | [tiv](../packages/tiv/package.json) | ubuntu: snap; 1 install script(s) | — | Terminal Image Viewer |
 | [tmux](../packages/tmux/package.json) | ubuntu: apt, macos: brew, debian: apt | ubuntu, debian, macos; 1 configure/workflow script(s) | Terminal multiplexer |
 | [tree](../packages/tree/package.json) | ubuntu: apt, macos: brew, debian: apt | — | a recursive directory listing command that produces a depth indented listing of files |
@@ -246,7 +252,7 @@ Package availability depends on the OS release and configured repositories.
 | [webpack-cli](../packages/webpack-cli/package.json) | ubuntu: npm, debian: npm, macos: npm | — | The official CLI of webpack |
 | [wget](../packages/wget/package.json) | macos: brew | — | Wget |
 | [workstation](../packages/workstation/package.json) | — | 6 configure/workflow script(s) | Workstation |
-| [xiaomi-home-auto-refresh](../packages/xiaomi-home-auto-refresh/package.json) | — | 1 configure/workflow script(s) | Import new Xiaomi Home devices automatically on Home Assistant |
+| [xiaomi-home-auto-refresh](../packages/xiaomi-home-auto-refresh/package.json) | — | 2 configure/workflow script(s) | Import new Xiaomi Home devices automatically on Home Assistant |
 | [xss-lock](../packages/xss-lock/package.json) | ubuntu: apt, debian: apt | — | invoke external screen lock in response to X ScreenSaver events |
 | [xterm](../packages/xterm/package.json) | ubuntu: apt, debian: apt | — | Xterm |
 | [youtube-dl](../packages/youtube-dl/package.json) | macos: brew | — | Youtube dl |

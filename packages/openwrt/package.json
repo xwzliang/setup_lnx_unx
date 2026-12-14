@@ -1,0 +1,547 @@
+{
+  "name": "openwrt",
+  "description": "Install ImmortalWrt and manage OpenWrt routers and OpenClash",
+  "aliases": [
+    "immortalwrt",
+    "openclash",
+    "setup_openwrt"
+  ],
+  "notes": [
+    "Use the OS of the computer running setup for SSH-based recipes. Local firewall recipes run on the router.",
+    "See setup_openwrt/IMMORTALWRT_INSTALL.md for clean installations and setup_openwrt/usb_upgrade/README.md for USB migration."
+  ],
+  "recipes": {
+    "download-firmware": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_immortalwrt.py",
+      "interpreter": "python3",
+      "description": "Download verified ImmortalWrt firmware",
+      "effects": "Downloads and verifies the upstream image in the local image directory.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--release VERSION] [--firmware uefi|bios] [--image-dir DIR]",
+        "prefix": [
+          "download"
+        ]
+      }
+    },
+    "export-router-profile": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_immortalwrt.py",
+      "interpreter": "python3",
+      "description": "Export an offline router profile",
+      "effects": "Reads the supplied backup and writes a private router profile archive.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 2,
+        "usage": "--from-backup ARCHIVE --output PROFILE",
+        "prefix": [
+          "profile"
+        ]
+      }
+    },
+    "prepare-image": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_immortalwrt.py",
+      "interpreter": "python3",
+      "description": "Prepare a bootable ImmortalWrt image",
+      "effects": "Builds a bootable raw image with the requested settings using local Linux tools or an SSH builder.",
+      "requires": [
+        "openssl"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "--output IMAGE [--builder HOST] [OPTIONS]",
+        "prefix": [
+          "prepare"
+        ]
+      }
+    },
+    "install-proxmox": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_immortalwrt.py",
+      "interpreter": "python3",
+      "description": "Install ImmortalWrt on Proxmox",
+      "effects": "Builds an image and creates and starts a new Proxmox VM.",
+      "requires": [
+        "ssh",
+        "openssl"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 2,
+        "usage": "--vmid ID (--lan-bridge BRIDGE | --isolated) [OPTIONS]",
+        "prefix": [
+          "proxmox"
+        ]
+      }
+    },
+    "flash-image": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_immortalwrt.py",
+      "interpreter": "python3",
+      "description": "Flash a prepared ImmortalWrt image",
+      "effects": "Erases the explicitly selected removable disk and verifies the written image. Requires root.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 2,
+        "usage": "--image IMAGE --erase DEVICE",
+        "prefix": [
+          "usb"
+        ]
+      }
+    },
+    "install-argon": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_luci_argon.py",
+      "interpreter": "python3",
+      "description": "Install the LuCI Argon theme",
+      "effects": "Installs and selects the Argon theme on the remote router.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router ROOT@HOST]"
+      }
+    },
+    "install-mihomo": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_mihomo.py",
+      "interpreter": "python3",
+      "description": "Upgrade the OpenClash Mihomo core",
+      "effects": "Backs up the router configuration, installs and validates the core, and runs a LAN outage check.",
+      "requires": [
+        "ssh",
+        "curl"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [--client HOST --client-ip IP] [OPTIONS]"
+      }
+    },
+    "install-subconverter": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_subconverter.sh",
+      "interpreter": "bash",
+      "description": "Deploy the subconverter container",
+      "effects": "Creates or starts the matching Docker container on the remote router and checks its version endpoint.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [OPTIONS]"
+      }
+    },
+    "install-kill-switch": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_openclash_killswitch.py",
+      "interpreter": "python3",
+      "description": "Install the legacy OpenClash kill switch",
+      "effects": "Backs up the router and installs and verifies the persistent fw3/iptables kill switch.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [--interfaces IFACE ...] [OPTIONS]"
+      }
+    },
+    "configure-split-dns": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_openclash_split_dns.py",
+      "interpreter": "python3",
+      "description": "Configure OpenClash split DNS and provider policy",
+      "effects": "Updates OpenClash DNS, routing, failover and optional DHCP reservations, and can restart OpenClash.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [--enable-provider-failover] [--check-only] [OPTIONS]"
+      }
+    },
+    "manage-subscriptions": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_openclash_subscription.py",
+      "interpreter": "python3",
+      "description": "Update or switch OpenClash subscriptions",
+      "effects": "Converts, updates or activates saved subscription configurations and can restart OpenClash.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--env FILE] [--name ID ... | --all | --switch ID] [OPTIONS]"
+      }
+    },
+    "update-custom-rules": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/update_openclash_rules.py",
+      "interpreter": "python3",
+      "description": "Update OpenClash custom routing rules",
+      "effects": "Validates and deploys priority rules and can restart OpenClash.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [--file RULES] [--check-only]"
+      }
+    },
+    "tune-monitoring": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/tune_router_monitoring.py",
+      "interpreter": "python3",
+      "description": "Tune router resource monitoring",
+      "effects": "Applies monitoring changes on the remote router.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router ROOT@HOST]"
+      }
+    },
+    "discover-iot": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/discover_iot.py",
+      "interpreter": "python3",
+      "description": "Discover IoT devices for DHCP reservations",
+      "effects": "Queries the router and Home Assistant and writes a local inventory for review.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [--ha HOST] [--output FILE] [OPTIONS]"
+      }
+    },
+    "install-upgrade-trial": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/install_upgrade_trial.py",
+      "interpreter": "python3",
+      "description": "Arm the one-shot USB upgrade trial",
+      "effects": "Copies the candidate kernel and updates GRUB on the router recovery SSD. The optional --reboot starts the trial.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router ROOT@HOST] [--builder HOST] [--workspace DIR] [--reboot]"
+      }
+    },
+    "monitor-upgrade": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/monitor_upgrade.py",
+      "interpreter": "python3",
+      "description": "Monitor the USB trial and rollback",
+      "effects": "Polls the router and records its current SSH public host key in the private state directory.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router ROOT@HOST] [--state-dir DIR] [--timeout SECONDS]"
+      }
+    },
+    "restore-router-access": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/restore_router_access.py",
+      "interpreter": "python3",
+      "description": "Restore the router password and SSH identity",
+      "effects": "Restores the previous password and SSH host keys on the router and verifies them against the original trusted identity.",
+      "requires": [
+        "ssh",
+        "ssh-keygen"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router ROOT@HOST] [--state-dir DIR] [--original-known-host HOST]"
+      }
+    },
+    "restore-upgrade-services": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/restore_upgrade_services.py",
+      "interpreter": "python3",
+      "description": "Restore services after a USB migration",
+      "effects": "Restores Docker, the subscription converter and the authenticated SOCKS service on the migrated router.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router ROOT@HOST] [--state-dir DIR]"
+      }
+    },
+    "check-outage": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/test_outage.py",
+      "interpreter": "python3",
+      "description": "Check legacy OpenClash outage protection",
+      "effects": "Temporarily stops OpenClash and optionally reloads fw3 while probing from the LAN.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [--client HOST] [--reload-firewall] [OPTIONS]"
+      }
+    },
+    "check-provider-failover": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/test_native_failover.py",
+      "interpreter": "python3",
+      "description": "Check native OpenClash provider failover",
+      "effects": "Runs the live router failover diagnostic with temporary test services.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--router HOST] [--port PORT]"
+      }
+    },
+    "usb-upgrade-build": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/prepare_upgrade_usb.py",
+      "interpreter": "python3",
+      "description": "Build the USB migration candidate",
+      "effects": "Builds and stages an image on the Linux builder using the private router snapshot.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--builder HOST] [--workspace DIR] [OPTIONS]",
+        "prefix": [
+          "build"
+        ]
+      }
+    },
+    "usb-upgrade-layout": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/prepare_upgrade_usb.py",
+      "interpreter": "python3",
+      "description": "Lay out the USB migration image",
+      "effects": "Stages the partition plan and disk payload for the supplied USB capacity.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "--disk-bytes BYTES [--builder HOST] [--workspace DIR] [OPTIONS]",
+        "prefix": [
+          "layout"
+        ]
+      }
+    },
+    "usb-upgrade-vm": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/prepare_upgrade_usb.py",
+      "interpreter": "python3",
+      "description": "Test the USB candidate in a VM",
+      "effects": "Starts the isolated VM test on the builder. --trial exercises the one-shot rollback.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--trial] [--builder HOST] [--workspace DIR] [OPTIONS]",
+        "prefix": [
+          "vm"
+        ]
+      }
+    },
+    "usb-upgrade-flash": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openwrt/prepare_upgrade_usb.py",
+      "interpreter": "python3",
+      "description": "Flash the USB migration candidate",
+      "effects": "Erases the explicitly selected USB attached to the router after validating its serial and the payload tested on the builder.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 2,
+        "usage": "--usb-device DEVICE --erase-serial SERIAL [--builder HOST] [--workspace DIR] [OPTIONS]",
+        "prefix": [
+          "flash"
+        ]
+      }
+    },
+    "local-kill-switch": {
+      "action": "run",
+      "os": [
+        "openwrt"
+      ],
+      "script": "setup_openwrt/openclash-killswitch.sh",
+      "interpreter": "sh",
+      "description": "Manage the legacy kill switch on the router",
+      "effects": "Reads or changes the local fw3/iptables kill switch according to the selected subcommand.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "install IFACE... | on | off | apply | state | status | confirm | rollback"
+      }
+    },
+    "local-service-guard": {
+      "action": "configure",
+      "os": [
+        "openwrt"
+      ],
+      "script": "setup_openwrt/router-service-guard.sh",
+      "interpreter": "sh",
+      "description": "Apply the legacy router ingress guard",
+      "effects": "Updates the local iptables ingress rules for router-hosted management and proxy services.",
+      "requires": [],
+      "parameters": {}
+    }
+  }
+}

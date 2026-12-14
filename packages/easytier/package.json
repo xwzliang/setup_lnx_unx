@@ -1,0 +1,56 @@
+{
+  "name": "easytier",
+  "description": "Install an EasyTier home gateway and configure its WireGuard portal",
+  "notes": [
+    "Requires SSH access to the dedicated Debian guest. See setup_easytier/WIREGUARD.md for client setup."
+  ],
+  "recipes": {
+    "install-gateway": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_easytier/install.sh",
+      "interpreter": "sh",
+      "description": "Install the EasyTier gateway",
+      "effects": "Installs EasyTier in the guest, configures the home gateway and enables and restarts its systemd service.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[USER@HOST]"
+      }
+    },
+    "configure-wireguard": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_easytier/wireguard_portal.py",
+      "interpreter": "python3",
+      "description": "Configure the EasyTier WireGuard portal",
+      "effects": "Enables the WireGuard portal on the remote gateway and saves a private client configuration locally.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--vm USER@HOST] [--endpoint HOST:PORT] [--output FILE]"
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "debian": "install-gateway",
+      "ubuntu": "install-gateway",
+      "macos": "install-gateway"
+    }
+  }
+}

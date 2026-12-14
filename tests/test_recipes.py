@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -44,15 +45,16 @@ class MigratedCatalogTests(unittest.TestCase):
             if Path(old).suffix in {".sh", ".py"} and not Path(old).name.startswith("test_"):
                 self.assertIn(new, scripts)
 
-    def test_shell_and_python_sources_parse_without_running(self):
+    def test_recipe_sources_parse_without_running(self):
         for item in self.packages.values():
             for recipe in item.get("recipes", {}).values():
                 path = catalog.ROOT / recipe["script"]
                 with self.subTest(path=path):
                     if recipe["interpreter"] == "python3":
                         compile(path.read_text(), str(path), "exec")
-                    else:
-                        result = subprocess.run([recipe["interpreter"], "-n", str(path)], capture_output=True, text=True)
+                    elif recipe["interpreter"] != "node" or shutil.which("node"):
+                        flag = "--check" if recipe["interpreter"] == "node" else "-n"
+                        result = subprocess.run([recipe["interpreter"], flag, str(path)], capture_output=True, text=True)
                         self.assertEqual(result.returncode, 0, result.stderr)
                     # Bash syntax checking cannot parse embedded Python helpers.
                     text = path.read_text()
@@ -102,6 +104,20 @@ class MigratedCatalogTests(unittest.TestCase):
         self.assertEqual(code, 0, error)
         self.assertIn("sh -e", output)
 
+    def test_infrastructure_recipes_preview_the_native_subcommand(self):
+        for action, package, recipe, suffix, arguments in (
+            ("run", "immortalwrt", "usb-upgrade-layout", "prepare_upgrade_usb.py layout", ["--disk-bytes", "1024"]),
+            ("run", "openwrt", "download-firmware", "install_immortalwrt.py download", ["--firmware", "bios"]),
+            ("install", "haos", "provision-vm", "install.mjs provision", ["--vmid", "106"]),
+            ("configure", "omv", "configure-vm", "install.py configure", ["--vmid", "107"]),
+        ):
+            with self.subTest(recipe=recipe):
+                code, output, error = invoke(action, package, "--recipe", recipe, "--os", "debian",
+                                             "--", *arguments)
+                self.assertEqual(code, 0, error)
+                self.assertIn(" ".join([suffix, *arguments]), output)
+                self.assertIn("Nothing executed", output)
+
     def test_show_selected_source_and_filtered_json(self):
         code, output, error = invoke("show", "zsh", "--recipe", "zsh-setup", "--source")
         self.assertEqual(code, 0, error)
@@ -115,7 +131,7 @@ class RecipeExecutionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="setup-recipes-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         folder = self.root / "packages/demo"
         folder.mkdir(parents=True)
         script = folder / "configure.py"
@@ -206,6 +222,28 @@ sys.exit(int(os.environ.get("SETUP_FAIL", "0")))
         self.item["defaults"].pop("install")
         self.recipe["script"] = "/etc/passwd"
         with self.assertRaises(catalog.SetupError):
+            recipes.validate_recipes(self.item, self.root)
+
+    def test_existing_workflow_uses_caller_directory_and_fixed_arguments(self):
+        workflow = self.root / "setup_demo"
+        workflow.mkdir()
+        (self.root / self.recipe["script"]).rename(workflow / "configure.py")
+        self.recipe["script"] = "setup_demo/configure.py"
+        self.recipe["arguments"] = {"minimum": 1, "usage": "FILE", "prefix": ["configure"]}
+        recipes.validate_recipes(self.item, self.root)
+        code, _, error = invoke("configure", "demo", "--apply", "--set", "LOG=" + str(self.log),
+                                "--", "relative file")
+        self.assertEqual(code, 0, error)
+        event, = self.events()
+        self.assertEqual(event["argv"], ["configure", "relative file"])
+        self.assertEqual(event["cwd"], os.getcwd())
+
+    def test_recipe_cannot_borrow_another_package_workflow(self):
+        workflow = self.root / "setup_other"
+        workflow.mkdir()
+        (workflow / "configure.py").touch()
+        self.recipe["script"] = "setup_other/configure.py"
+        with self.assertRaisesRegex(ValueError, "must belong"):
             recipes.validate_recipes(self.item, self.root)
 
     def test_configure_commands_can_be_provided_by_install_phase(self):

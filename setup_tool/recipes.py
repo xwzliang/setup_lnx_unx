@@ -10,6 +10,7 @@ from . import configuration, managers
 from .catalog import ROOT, SYSTEMS, SetupError, local_path
 
 ACTIONS = ("install", "configure", "run", "remove")
+INTERPRETERS = {"bash", "sh", "python3", "node"}
 
 
 def validate_recipes(item, root):
@@ -23,13 +24,15 @@ def validate_recipes(item, root):
         required = {"action", "os", "script", "interpreter", "description", "effects", "requires", "parameters"}
         if not required <= set(recipe) or set(recipe) - required - {"arguments", "bash_min_version"}:
             raise ValueError(f"missing or unknown fields in recipe {name}")
-        if recipe["action"] not in ACTIONS or recipe["interpreter"] not in {"bash", "sh", "python3"}:
+        if recipe["action"] not in ACTIONS or recipe["interpreter"] not in INTERPRETERS:
             raise ValueError(f"invalid action/interpreter for {name}")
         if not isinstance(recipe["os"], list) or not recipe["os"] or any(o not in SYSTEMS for o in recipe["os"]):
             raise ValueError(f"invalid OS list for {name}")
         path = local_path(recipe["script"], root)
-        if not path.is_relative_to((root / "packages" / item["name"]).resolve()):
-            raise ValueError(f"recipe {name} must belong to its package directory")
+        package = root.resolve() / "packages" / item["name"]
+        workflow = root.resolve() / f"setup_{item['name']}"
+        if not (path.is_relative_to(package) or path.is_relative_to(workflow)):
+            raise ValueError(f"recipe {name} must belong to its package or matching setup directory")
         for field in ("description", "effects"):
             if not isinstance(recipe[field], str) or not recipe[field]:
                 raise ValueError(f"{name}: {field} must describe the operation")
@@ -51,10 +54,14 @@ def validate_recipes(item, root):
                 raise ValueError(f"{name}: invalid parameter default/required flag")
         if "arguments" in recipe:
             args = recipe["arguments"]
-            if (not isinstance(args, dict) or set(args) != {"minimum", "usage"}
-                    or not isinstance(args["minimum"], int) or args["minimum"] < 0
-                    or not isinstance(args["usage"], str)):
-                raise ValueError(f"{name}: arguments requires minimum and usage")
+            if (not isinstance(args, dict) or not {"minimum", "usage"} <= set(args)
+                    or set(args) - {"minimum", "usage", "prefix"}
+                    or type(args["minimum"]) is not int or args["minimum"] < 0
+                    or not isinstance(args["usage"], str)
+                    or not isinstance(args.get("prefix", []), list)
+                    or any(not isinstance(value, str) or not value or "\x00" in value
+                           for value in args.get("prefix", []))):
+                raise ValueError(f"{name}: arguments requires minimum and usage, with an optional string prefix list")
         if "bash_min_version" in recipe and (recipe["interpreter"] != "bash" or recipe["bash_min_version"] not in (3, 4, 5)):
             raise ValueError(f"{name}: invalid Bash version")
     for action, targets in defaults.items():
@@ -93,9 +100,20 @@ def script_command(recipe, arguments):
         prefix = [sys.executable]
     elif interpreter == "bash":
         prefix = ["bash", "-e", "-o", "pipefail"]
-    else:
+    elif interpreter == "sh":
         prefix = ["sh", "-e"]
-    return [*prefix, str(local_path(recipe["script"])), *arguments]
+    else:
+        prefix = [interpreter]
+    fixed_arguments = recipe.get("arguments", {}).get("prefix", [])
+    return [*prefix, str(local_path(recipe["script"])), *fixed_arguments, *arguments]
+
+
+def working_directory(recipe):
+    script = local_path(recipe["script"])
+    if script.is_relative_to(ROOT.resolve() / "packages"):
+        return script.parent
+    # Existing standalone workflows resolve relative inputs from the caller.
+    return None
 
 
 def describe(operation, arguments, parameters):
@@ -109,7 +127,7 @@ def describe(operation, arguments, parameters):
     else:
         print(f"  Recipe: {name}\n  {recipe['effects']}")
         print("  " + shlex.join(script_command(recipe, arguments)))
-        print("  Working directory: " + str(local_path(recipe["script"]).parent))
+        print("  Working directory: " + str(working_directory(recipe) or os.getcwd()))
         if recipe.get("arguments"):
             print("  Script arguments: " + recipe["arguments"]["usage"])
         for key, param in recipe["parameters"].items():
@@ -156,7 +174,7 @@ def execute(operation, arguments, parameters, target):
             if key in parameters or "default" in param:
                 environment["SETUP_" + key] = parameters.get(key, param.get("default", ""))
         environment.update(SETUP_REPO_ROOT=str(ROOT), SETUP_PYTHON=sys.executable, SETUP_OS=target)
-        result = subprocess.run(script_command(recipe, arguments), cwd=local_path(recipe["script"]).parent,
+        result = subprocess.run(script_command(recipe, arguments), cwd=working_directory(recipe),
                                 env=environment, check=False)
         if result.returncode:
             raise SetupError(f"Recipe {name} failed with exit code {result.returncode}; later phases were not run.")

@@ -1,0 +1,55 @@
+{
+  "name": "proxmox",
+  "description": "Build an unattended Proxmox VE installer and provision VM profiles",
+  "aliases": [
+    "pve"
+  ],
+  "notes": [
+    "The ISO builder requires Docker or the native Proxmox assistant. See setup_proxmox/README.md."
+  ],
+  "recipes": {
+    "build-installer": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_proxmox/install.py",
+      "interpreter": "python3",
+      "description": "Build the unattended Proxmox VE ISO",
+      "effects": "Verifies the stock ISO and builds a private answer-file ISO for installation on the target host.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 2,
+        "usage": "--profile FILE --output ISO [OPTIONS]"
+      }
+    },
+    "create-vms": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_proxmox/create_vms.py",
+      "interpreter": "python3",
+      "description": "Plan or create VMs from saved profiles",
+      "effects": "Shows the selected VM plans. The script also requires its own --apply flag to create and configure the VMs.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[PROFILE ...] [--apply] [OPTIONS]"
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "debian": "build-installer",
+      "ubuntu": "build-installer",
+      "macos": "build-installer"
+    }
+  }
+}

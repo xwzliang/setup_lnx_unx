@@ -218,6 +218,7 @@ def main(argv=None):
         host = detect_os()
         if host != target:
             raise SetupError(f"Host is {host}; refusing to apply a {target} recipe.")
+        sys.stdout.flush()
         installing = any(action == "install" for action, _, _ in phases)
         for action, operation, extra in phases:
             recipes.preflight(operation, extra, parameters, check_commands=not (installing and action == "configure"))

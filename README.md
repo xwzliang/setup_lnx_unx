@@ -1,8 +1,8 @@
 # Package setup for Linux and macOS
 
-Search, install, and configure a package from one place. Each package owns its
-manifest, scripts, and supporting files under `packages/<name>/`. The CLI requires
-Python 3.9+ and only its standard library; no dependency installation is needed.
+Search, install, and configure packages from one place. Package manifests live
+under `packages/<name>/` and include recipes for dedicated `setup_*/` workflows.
+The CLI requires Python 3.9+ and its standard library.
 
 ```sh
 ./setup search zsh
@@ -74,8 +74,8 @@ Script arguments go after `--`, preserving the script's native interface:
 
 For `setup`, use repeated `--install-arg=VALUE` and `--configure-arg=VALUE` to select
 the receiving phase. These require a script method; package manager methods do
-not accept arbitrary extra arguments. To execute a script's native `--help`, use
-`--apply -- --help` (the CLI's preview intentionally never executes even help).
+not accept arbitrary extra arguments. Use `./setup show NAME --recipe RECIPE`
+to see the selected script and argument usage.
 
 ## Operating systems and execution
 
@@ -93,7 +93,9 @@ and Go version requests are resolved by their respective tools.
 
 Custom scripts can install dependencies, fetch plugins, edit system settings,
 restart services, or perform the workflow described in their `effects` field.
-Bash recipes run with error and pipeline failure handling, in their own directory.
+Bash recipes run with error and pipeline failure handling. Package scripts run in
+their own directory. Scripts in dedicated `setup_<name>/` directories use the
+caller's working directory.
 An error stops later phases; changes already made are not automatically rolled
 back. Inputs and OS selection are checked before installation; configuration
 executables are checked again after installation because the package may provide
@@ -211,13 +213,34 @@ relative Python output paths resolve there. Python exceptions produce a failed
 command. Each job uses a separate background process and leaves any open Blender
 window alone. See the [Blender command-line manual](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html).
 
-## Set up Home Assistant OS
+## Infrastructure and router workflows
+
+These commands preview the workflows. For SSH-based recipes, use the OS of the
+computer running `./setup`. Add `--apply` before `--` to execute.
+
+| Task | Preview |
+| --- | --- |
+| Discover OpenWrt, ImmortalWrt and OpenClash operations | `./setup show openwrt` |
+| Prepare an ImmortalWrt image | `./setup run openwrt --recipe prepare-image -- --output router.img --builder linux-builder` |
+| Build an unattended Proxmox installer | `./setup install proxmox -- --profile profile.json --output proxmox.iso` |
+| Install and configure Home Assistant OS | `./setup run homeassistant --recipe install-haos -- --vmid 106` |
+| Install and configure OpenMediaVault | `./setup install openmediavault -- --vmid 106` |
+| Install a Tailscale gateway | `./setup install tailscale` |
+| Install an EasyTier gateway | `./setup install easytier -- gateway@HOST` |
+
+See the [ImmortalWrt install guide](setup_openwrt/IMMORTALWRT_INSTALL.md),
+[USB migration guide](setup_openwrt/usb_upgrade/README.md),
+[Tailscale gateway guide](setup_tailscale/README.md), and
+[EasyTier WireGuard guide](setup_easytier/WIREGUARD.md) for prerequisites and
+device-specific inputs.
+
+### Home Assistant OS
 
 Provision and configure a clean Home Assistant OS VM on Proxmox, or move an
 existing installation with an encrypted backup. See the
 [Home Assistant setup guide](setup_homeassistant/README.md).
 
-## Set up OpenMediaVault
+### OpenMediaVault
 
 Provision a fresh OpenMediaVault VM on Proxmox with an optional mergerfs
 data disk, authenticated Samba, and the large-copy memory fix. See the

@@ -10,7 +10,7 @@ The guest needs DHCP on its primary interface and internet access to initialize
 Home Assistant and install apps.
 
 ```sh
-node setup_homeassistant/install.mjs install --vmid 106 --name haos-new
+./setup run homeassistant --recipe install-haos --apply -- --vmid 106 --name haos-new
 ```
 
 The installer downloads the current stable **PC VM** image on the Proxmox node,
@@ -47,7 +47,7 @@ Use `provision` to create the VM and stop at the welcome screen, including when
 you plan to restore a backup.
 
 ```sh
-node setup_homeassistant/install.mjs provision --vmid 106 --name haos-new
+./setup install homeassistant --apply -- --vmid 106 --name haos-new
 ```
 
 Use `configure` for an already booted, fresh Home Assistant OS instance.
@@ -60,7 +60,7 @@ console and use the same `configure` command with the URL shown there. New HAOS
 installations can use port 80, while older ones can use port 8123.
 
 ```sh
-node setup_homeassistant/install.mjs configure --target http://192.168.1.50
+./setup configure homeassistant --apply -- --target http://192.168.1.50
 ```
 
 ### Add SSH access and Xiaomi Home
@@ -87,7 +87,7 @@ The installer verifies that the address belongs to that VM and restarts its
 Home Assistant Core after validating the change.
 
 ```sh
-node setup_homeassistant/install.mjs configure --resume \
+./setup configure homeassistant --apply -- --resume \
   --vmid 106 --target http://192.168.1.50 --xiaomi-home \
   --xiaomi-browser '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ```
@@ -113,11 +113,11 @@ privately. On a new workstation, restore the identity or pass its path with
 `--identity`. The corresponding public recipient is in Git.
 
 ```sh
-python3 setup_homeassistant/manage_automations.py checkout
+./setup run homeassistant --recipe manage-automations --apply -- checkout
 # Edit setup_homeassistant/automations/worktree/automations.yaml
-python3 setup_homeassistant/manage_automations.py diff
-python3 setup_homeassistant/manage_automations.py seal
-python3 setup_homeassistant/manage_automations.py deploy
+./setup run homeassistant --recipe manage-automations --apply -- diff
+./setup run homeassistant --recipe manage-automations --apply -- seal
+./setup run homeassistant --recipe manage-automations --apply -- deploy
 git add setup_homeassistant/automations/automation-config.age
 git commit -m 'chore(homeassistant): update automation definitions'
 ```
@@ -166,14 +166,14 @@ the full Supervisor backup workflow below.
 on the workstation running the installer.
 
 ```sh
-node setup_homeassistant/install.mjs install --vmid 106 --mcp-codex --mcp-name homeassistant-new
+./setup run homeassistant --recipe install-haos --apply -- --vmid 106 --mcp-codex --mcp-name homeassistant-new
 ```
 
 For an existing instance, run the `mcp` command with its base URL or the
 specific MCP URL from Settings → System → AI.
 
 ```sh
-node setup_homeassistant/install.mjs mcp --target http://homeassistant.local:8123
+./setup configure homeassistant --recipe configure-mcp --apply -- --target http://homeassistant.local:8123
 ```
 
 Have the Codex CLI on your PATH and complete the Home Assistant OAuth
@@ -196,7 +196,7 @@ Assistant access token valid for that endpoint. See the
 [Home Assistant MCP integration guide](https://www.home-assistant.io/integrations/mcp_server/).
 
 ```sh
-python3 setup_homeassistant/check_mcp.py http://homeassistant.local:8123/api/mcp
+./setup run homeassistant --recipe check-mcp --apply -- http://homeassistant.local:8123/api/mcp
 ```
 
 The script reads `HA_TOKEN` or prompts for it. For a noninteractive check,
@@ -218,7 +218,7 @@ and needs no account, SSH add-on, or API token of its own.
 ### Back up the running VM
 
 ```sh
-python3 setup_homeassistant/migrate.py backup
+./setup run homeassistant --recipe backup --apply
 ```
 
 The command prints the full archive path. It defaults to SSH alias `ha` and
@@ -245,7 +245,7 @@ its local Home Assistant backup list.
    trusted certificate.
 
    ```sh
-   python3 setup_homeassistant/migrate.py restore \
+   ./setup run homeassistant --recipe restore --apply -- \
      /path/to/home-assistant.tar --target http://192.168.1.50
    ```
 

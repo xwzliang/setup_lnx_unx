@@ -22,7 +22,7 @@ its builder by default.
 ## Download the official image
 
 ```sh
-python3 setup_openwrt/install_immortalwrt.py download \
+./setup run openwrt --recipe download-firmware --apply -- \
   --image-dir /Volumes/omv/OS/openwrt/immortalwrt
 ```
 
@@ -39,7 +39,7 @@ and builds a fresh ImmortalWrt 25.12.2 image with OpenClash 0.48.002. The
 archive can be elsewhere on disk or copied from your offline backups.
 
 ```sh
-python3 setup_openwrt/install_immortalwrt.py profile \
+./setup run openwrt --recipe export-router-profile --apply -- \
   --from-backup "$HOME/router-backup.tar.gz" \
   --output "$HOME/router-profile.tar.gz"
 ```
@@ -56,11 +56,11 @@ feeds. Use `--builder` from macOS, or run locally on such a Linux host.
 Pass `--router-profile` to either `prepare` or `proxmox`:
 
 ```sh
-python3 setup_openwrt/install_immortalwrt.py prepare \
+./setup run openwrt --recipe prepare-image --apply -- \
   --builder daily --router-profile "$HOME/router-profile.tar.gz" \
   --output "$HOME/immortalwrt-router.img"
 
-python3 setup_openwrt/install_immortalwrt.py proxmox \
+./setup install openwrt --recipe install-proxmox --apply -- \
   --builder daily --router-profile "$HOME/router-profile.tar.gz" \
   --vmid 108 --isolated --lan 192.168.82.1/24 --no-dhcp --web-port 8018
 ```
@@ -85,7 +85,7 @@ use `--no-dhcp` and a free host address. `--wan-bridge` is optional and must
 be distinct from the LAN bridge.
 
 ```sh
-python3 setup_openwrt/install_immortalwrt.py proxmox \
+./setup install openwrt --recipe install-proxmox --apply -- \
   --vmid 108 --proxmox pve --lan-bridge vmbr1 --wan-bridge vmbr0
 ```
 
@@ -102,7 +102,7 @@ Reach LuCI through an SSH tunnel, for example
 ## Prepare and flash a bootable USB stick
 
 ```sh
-python3 setup_openwrt/install_immortalwrt.py prepare \
+./setup run openwrt --recipe prepare-image --apply -- \
   --builder pve --output "$HOME/immortalwrt-usb.img"
 ```
 
@@ -118,7 +118,7 @@ verifies the written bytes. macOS unmounts it automatically. On Linux,
 unmount its partitions before running the command.
 
 ```sh
-sudo python3 setup_openwrt/install_immortalwrt.py usb \
+sudo ./setup run openwrt --recipe flash-image --apply -- \
   --image "$HOME/immortalwrt-usb.img" --erase /dev/disk5
 ```
 

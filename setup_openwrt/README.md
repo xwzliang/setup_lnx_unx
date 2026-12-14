@@ -1,5 +1,10 @@
 # OpenClash persistent kill switch (legacy fw3 / TUN)
 
+From the repository root, use `./setup show openwrt` to find recipes for
+OpenClash, ImmortalWrt installation, USB migration, and router diagnostics.
+For example, preview `./setup configure openwrt --recipe install-kill-switch`
+before applying the legacy fw3 kill switch.
+
 For a clean x86-64 ImmortalWrt installation on a Proxmox VM or a bootable USB
 drive, see [Install ImmortalWrt from scratch](IMMORTALWRT_INSTALL.md).
 

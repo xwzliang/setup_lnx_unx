@@ -3,7 +3,7 @@
 From a LAN machine with Python 3 and SSH access to Proxmox and the router, run:
 
 ```sh
-python3 setup_tailscale/install.py
+./setup install tailscale --apply
 ```
 
 The default Proxmox SSH alias is `pve`. The installer downloads the official
@@ -12,7 +12,7 @@ creates a guest named `tailscale-gateway` with one vCPU, 1 GiB RAM, an 8 GiB
 disk on `local-lvm`, and automatic startup. It connects the guest to `vmbr0`,
 installs your public SSH key for the `gateway` user, and locates the guest by
 matching its MAC to the DHCP lease on ImmortalWrt. The matching private key
-must be available to SSH. Use `--help` for host, network and key overrides.
+must be available to SSH. Use `./setup install tailscale --apply -- --help` for host, network and key overrides.
 Reserve the VM name for this installer. Reruns reuse the same VM.
 
 Follow the sign-in link printed by Tailscale. In the [Machines

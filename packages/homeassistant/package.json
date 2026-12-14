@@ -1,0 +1,191 @@
+{
+  "name": "homeassistant",
+  "description": "Provision, configure, and migrate Home Assistant OS",
+  "aliases": [
+    "haos",
+    "home-assistant"
+  ],
+  "notes": [
+    "The Home Assistant installer requires Node.js 22.4+ for configuration.",
+    "See setup_homeassistant/README.md for Proxmox, automation, backup, and MCP prerequisites.",
+    "The scheduled Xiaomi device refresh is available through the xiaomi-home-auto-refresh package."
+  ],
+  "recipes": {
+    "provision-vm": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/install.mjs",
+      "interpreter": "node",
+      "description": "Provision a Home Assistant OS VM",
+      "effects": "Creates and boots a Home Assistant OS guest on Proxmox.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "--vmid ID [OPTIONS]",
+        "prefix": [
+          "provision"
+        ]
+      }
+    },
+    "configure-haos": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/install.mjs",
+      "interpreter": "node",
+      "description": "Configure a running Home Assistant OS instance",
+      "effects": "Onboards or resumes Home Assistant and configures the selected options and add-ons.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "(--target URL | --vmid ID) [OPTIONS]",
+        "prefix": [
+          "configure"
+        ]
+      }
+    },
+    "install-haos": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/install.mjs",
+      "interpreter": "node",
+      "description": "Provision and configure Home Assistant OS",
+      "effects": "Creates and boots a Proxmox guest, then completes Home Assistant onboarding and configuration.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "--vmid ID [OPTIONS]",
+        "prefix": [
+          "install"
+        ]
+      }
+    },
+    "configure-mcp": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/install.mjs",
+      "interpreter": "node",
+      "description": "Connect a Home Assistant MCP server to Codex",
+      "effects": "Registers the MCP server in Codex and optionally enables the integration on Home Assistant.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "--target URL [OPTIONS]",
+        "prefix": [
+          "mcp"
+        ]
+      }
+    },
+    "check-mcp": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/check_mcp.py",
+      "interpreter": "python3",
+      "description": "Check the MCP endpoint",
+      "effects": "Contacts the selected Home Assistant MCP endpoint and reports its authentication or protocol status.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "URL [--token-stdin]"
+      }
+    },
+    "manage-automations": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/manage_automations.py",
+      "interpreter": "python3",
+      "description": "Manage the encrypted automation configuration",
+      "effects": "Reads or writes the local worktree, encrypted configuration, or live automations according to the selected subcommand.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "{capture,checkout,diff,seal,status,check,deploy} [OPTIONS]"
+      }
+    },
+    "backup": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/migrate.py",
+      "interpreter": "python3",
+      "description": "Create an encrypted Home Assistant backup",
+      "effects": "Creates a full backup on the source and saves it, its checksum and its restore key in private local storage.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--source HOST] [--output-dir DIR] [OPTIONS]",
+        "prefix": [
+          "backup"
+        ]
+      }
+    },
+    "restore": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/migrate.py",
+      "interpreter": "python3",
+      "description": "Restore a Home Assistant backup",
+      "effects": "Uploads an archive and restores it on the supplied replacement instance.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 2,
+        "usage": "ARCHIVE --target URL [OPTIONS]",
+        "prefix": [
+          "restore"
+        ]
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "debian": "provision-vm",
+      "ubuntu": "provision-vm",
+      "macos": "provision-vm"
+    },
+    "configure": {
+      "debian": "configure-haos",
+      "ubuntu": "configure-haos",
+      "macos": "configure-haos"
+    }
+  }
+}

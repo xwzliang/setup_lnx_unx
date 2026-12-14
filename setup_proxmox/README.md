@@ -46,7 +46,7 @@ for the stock ISO, prepared ISO, and a temporary ISO copy.
 ```sh
 cp setup_proxmox/profile.example.json "$HOME/proxmox-profile.json"
 # Edit the profile with the new machine's settings before building the ISO.
-python3 setup_proxmox/install.py \
+./setup install proxmox --apply -- \
   --profile "$HOME/proxmox-profile.json" \
   --output "$HOME/proxmox-unattended.iso"
 ```
@@ -181,13 +181,13 @@ virtual hardware of the existing VMs.
 | 104 | `daily-ubuntu` | Ubuntu 20.04.3 desktop ISO |
 | 105 | `ha` | HAOS 18.4 preinstalled boot disk |
 
-Preview all six profiles, or pass names to select specific guests. Use
-`--apply` to create them.
+Preview all six profiles, or pass names to select specific guests. To create
+VMs, pass `--apply` to the setup CLI and again after `--` to the Proxmox script.
 
 ```sh
-python3 setup_proxmox/create_vms.py
-python3 setup_proxmox/create_vms.py --proxmox new-pve --apply
-python3 setup_proxmox/create_vms.py ha --vmid 106 --name ha-new --apply
+./setup run proxmox --recipe create-vms
+./setup run proxmox --recipe create-vms --apply -- --proxmox new-pve --apply
+./setup run proxmox --recipe create-vms --apply -- ha --vmid 106 --name ha-new --apply
 ```
 
 A VM ID or name already in use aborts the request before media transfers.

@@ -48,7 +48,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_search_finds_setup_path_and_os(self):
         code, output, _ = invoke("search", "setup_proxmox", "--os", "debian", "--json")
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(output)[0]["name"], "proxmox-autologin")
+        self.assertEqual({item["name"] for item in json.loads(output)}, {"proxmox", "proxmox-autologin"})
         code, output, _ = invoke("search", "google-chrome", "--os", "macos", "--json")
         self.assertEqual(code, 0)
         self.assertIn("google-chrome", [item["name"] for item in json.loads(output)])

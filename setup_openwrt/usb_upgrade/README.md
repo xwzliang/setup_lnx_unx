@@ -65,12 +65,12 @@ Do not copy `/etc/shadow` or private Dropbear host keys into that snapshot.
 Download and verify the official `sha256sums` and `sha256sums.sig` before building.
 The signing key is available independently through the official GitHub keyring.
 
-From the setup folder:
+From the repository root:
 
 ```sh
-python3 prepare_upgrade_usb.py build
-python3 prepare_upgrade_usb.py layout --disk-bytes 31457280000
-python3 prepare_upgrade_usb.py vm
+./setup run openwrt --recipe usb-upgrade-build --apply
+./setup run openwrt --recipe usb-upgrade-layout --apply -- --disk-bytes 31457280000
+./setup run openwrt --recipe usb-upgrade-vm --apply
 ```
 
 Override `--builder` and `--workspace` as needed. The current VM harness models
@@ -90,7 +90,7 @@ merely because QEMU starts. Stop the test container after verification.
 Only then write the explicitly identified USB:
 
 ```sh
-python3 prepare_upgrade_usb.py flash --usb-device sdb --erase-serial FC224D421AB9C
+./setup run openwrt --recipe usb-upgrade-flash --apply -- --usb-device sdb --erase-serial FC224D421AB9C
 ```
 
 Never reuse that serial/device example for another stick. Inspect its sysfs USB
@@ -156,7 +156,7 @@ The new host key is saved privately as `router-known-hosts` in its state folder.
 After the monitor reports acceptance, run:
 
 ```sh
-python3 restore_upgrade_services.py
+./setup run openwrt --recipe restore-upgrade-services --apply
 ```
 
 It uses the private snapshot and new known-host file in the same state directory.

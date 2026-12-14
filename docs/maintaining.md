@@ -1,8 +1,9 @@
 # Maintaining packages and recipes
 
-Each package has one home: `packages/<name>/package.json` and sibling scripts or
-assets. Names must match directory names. Aliases are unique across the catalog.
-Avoid new bulk installers; use explicit workflow recipes for intentional profiles.
+Each package has a manifest at `packages/<name>/package.json`. Add scripts and
+assets to the owning package directory. Names must match directory names. Aliases
+are unique across the catalog. Use explicit workflow recipes for intentional
+profiles.
 
 ## Native methods and built-in configuration
 
@@ -53,23 +54,27 @@ have defaults. `run` and `remove` always require explicit selection. Defaults mu
 point to a recipe supporting the same action and OS. Multiple alternatives without
 a default are an error, never an invitation to run every recipe.
 
-Scripts must resolve inside their owning package directory. Interpreters are
-`bash` (with `-e -o pipefail`), `sh` (with `-e`), or `python3` (the CLI interpreter).
-The working directory is the script's parent, so sibling assets remain local.
-Avoid depending on the caller's working directory or personal shell functions.
+Scripts must resolve inside their owning package directory or its matching
+`setup_<name>/` workflow directory. Interpreters are `bash` (with
+`-e -o pipefail`), `sh` (with `-e`), `python3` (the CLI interpreter), and `node`.
+Package-directory scripts run from their script directory. Existing
+`setup_<name>/` scripts retain the caller's working directory for relative
+inputs and outputs. SSH recipes declare the OS of the computer running the CLI.
 
 A parameter may have a `default` string and/or `required: true`. The CLI validates
 keys, rejects unknown or duplicate values, and passes declared values as
 `SETUP_<NAME>`. Use those values as data and quote them inside scripts. Reserved
 runtime variables are `SETUP_REPO_ROOT`, `SETUP_PYTHON`, and `SETUP_OS`.
 
-Optional `arguments` metadata declares positional inputs:
+Optional `arguments` metadata documents native script inputs. Use `prefix`
+to select a fixed subcommand when the script exposes several operations:
 
 ```json
-"arguments": {"minimum": 3, "usage": "HOST PORT UUID [ALTER_ID]"}
+"arguments": {"prefix": ["restore"], "minimum": 1, "usage": "ARCHIVE [OPTIONS]"}
 ```
 
-Arguments after `--` pass unchanged to one script. Combined setup uses
+Arguments after `--` pass unchanged after the fixed prefix. The minimum counts
+only caller-supplied arguments. Combined setup uses
 `--install-arg=VALUE` or `--configure-arg=VALUE` instead. Never interpret arguments
 with `eval` or `shell=True`. Scripts retaining Bash 4 features must declare
 `bash_min_version: 4`; macOS's bundled Bash may be older.

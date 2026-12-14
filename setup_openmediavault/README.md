@@ -7,7 +7,7 @@ image download. The guest needs internet access for packages and DHCP
 on its bridge. Use a trusted LAN during first boot.
 
 ```sh
-python3 setup_openmediavault/install.py install --vmid 106 --name omv-new
+./setup install openmediavault --apply -- --vmid 106 --name omv-new
 ```
 
 Choose an unused VM ID and a distinct hostname of up to 15 characters
@@ -53,7 +53,7 @@ physical partition to `sata1` by its PARTUUID. Run this after the VM has
 started with the disk attached.
 
 ```sh
-python3 setup_openmediavault/install.py configure --vmid 102 --reuse-sata1
+./setup configure openmediavault --recipe configure-vm --apply -- --vmid 102 --reuse-sata1
 ```
 
 The installer identifies the filesystem by UUID. If `sata1` contains a
@@ -73,7 +73,7 @@ if a share covered the whole filesystem. The optional `readonly` and
 `browseable` flags default to `false` and `true`.
 
 ```sh
-python3 setup_openmediavault/install.py configure --vmid 102 --reuse-sata1 \
+./setup configure openmediavault --recipe configure-vm --apply -- --vmid 102 --reuse-sata1 \
   --existing-shares '[{"name":"omv","path":"."},{"name":"Media","path":"Media","readonly":true}]'
 ```
 
@@ -92,8 +92,8 @@ needs passwordless sudo for the metadata reads. Use `--omv`,
 `--filesystem-uuid` to skip the Proxmox lookup.
 
 ```sh
-python3 setup_openmediavault/export_samba_shares.py
-python3 setup_openmediavault/export_samba_shares.py --profile "$HOME/proxmox-profile.json"
+./setup run openmediavault --recipe export-samba-shares --apply
+./setup run openmediavault --recipe export-samba-shares --apply -- --profile "$HOME/proxmox-profile.json"
 ```
 
 The first command prints a JSON fragment. The second updates only
@@ -124,7 +124,7 @@ boot completed in the Proxmox console or read
 `/var/log/cloud-init-output.log` in the guest, then run:
 
 ```sh
-python3 setup_openmediavault/install.py configure --vmid 106
+./setup configure openmediavault --recipe configure-vm --apply -- --vmid 106
 ```
 
 `configure` accepts the same `--proxmox` and `--credentials-file` options

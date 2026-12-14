@@ -1,0 +1,36 @@
+{
+  "name": "tailscale",
+  "description": "Deploy a Tailscale subnet router and exit node on Proxmox",
+  "notes": [
+    "See setup_tailscale/README.md for SSH prerequisites and route approval."
+  ],
+  "recipes": {
+    "install-gateway": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_tailscale/install.py",
+      "interpreter": "python3",
+      "description": "Install the Tailscale Proxmox gateway",
+      "effects": "Creates or reuses the Debian gateway VM, installs Tailscale and advertises the subnet and exit routes.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--pve HOST] [--router ROOT@HOST] [--subnet CIDR] [OPTIONS]"
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "debian": "install-gateway",
+      "ubuntu": "install-gateway",
+      "macos": "install-gateway"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "name": "openmediavault",
+  "description": "Install and configure OpenMediaVault on Proxmox",
+  "aliases": [
+    "omv"
+  ],
+  "notes": [
+    "See setup_openmediavault/README.md for VM, data disk, and Samba migration details."
+  ],
+  "recipes": {
+    "install-vm": {
+      "action": "install",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openmediavault/install.py",
+      "interpreter": "python3",
+      "description": "Provision a new OpenMediaVault VM",
+      "effects": "Creates a Proxmox VM and normally configures its shares. Use --provision-only to leave the VM stopped for later configuration.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "--vmid ID [OPTIONS]",
+        "prefix": [
+          "install"
+        ]
+      }
+    },
+    "configure-vm": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openmediavault/install.py",
+      "interpreter": "python3",
+      "description": "Configure an existing OpenMediaVault VM",
+      "effects": "Configures the existing VM and its Samba shares, optionally reusing an existing data filesystem.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {
+        "minimum": 1,
+        "usage": "--vmid ID [OPTIONS]",
+        "prefix": [
+          "configure"
+        ]
+      }
+    },
+    "export-samba-shares": {
+      "action": "run",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_openmediavault/export_samba_shares.py",
+      "interpreter": "python3",
+      "description": "Export the Samba share layout",
+      "effects": "Reads the source Samba and disk settings and prints them or updates the supplied local Proxmox profile.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--omv HOST] [--proxmox HOST] [--profile FILE] [OPTIONS]"
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "debian": "install-vm",
+      "ubuntu": "install-vm",
+      "macos": "install-vm"
+    }
+  }
+}
