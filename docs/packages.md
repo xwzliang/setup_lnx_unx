@@ -162,6 +162,7 @@ Package availability depends on the OS release and configured repositories.
 | [numpy](../packages/numpy/package.json) | ubuntu: pip, debian: pip, macos: pip | — | Numpy |
 | [nvidia](../packages/nvidia/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Nvidia |
 | [ocrmypdf](../packages/ocrmypdf/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Ocrmypdf |
+| [opencloud](../packages/opencloud/package.json) | 1 install script(s) | — | OpenCloud WebDAV and web storage on a mounted OMV share |
 | [openjdk@8](../packages/openjdk@8/package.json) | macos: brew | — | Install old java 8 for some programs |
 | [openmediavault](../packages/openmediavault/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Install and configure OpenMediaVault on Proxmox |
 | [openssh-server](../packages/openssh-server/package.json) | ubuntu: apt, debian: apt | — | A powerful collection of tools for remote control |

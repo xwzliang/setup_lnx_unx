@@ -1,0 +1,22 @@
+name: opencloud
+services:
+  opencloud:
+    image: opencloudeu/opencloud-rolling@sha256:2d3d00e9715293da453c06a5120624eb502fc78ecfe82226da6cb56ff0963278
+    user: "${OC_UID}:${OC_GID}"
+    restart: unless-stopped
+    ports:
+      - "${OC_ADDRESS}:9200:9200"
+    extra_hosts:
+      - "${OC_HOST}:127.0.0.1"
+    environment:
+      OC_URL: "https://${OC_HOST}:9200"
+      PROXY_HTTP_ADDR: "0.0.0.0:9200"
+      PROXY_TLS: "true"
+      PROXY_TRANSPORT_TLS_CERT: /etc/opencloud/tls/server.crt
+      PROXY_TRANSPORT_TLS_KEY: /etc/opencloud/tls/server.key
+      SSL_CERT_FILE: /etc/opencloud/tls/ca.crt
+      PROXY_ENABLE_APP_AUTH: "true"
+      STORAGE_USERS_DRIVER: decomposed
+    volumes:
+      - ./config:/etc/opencloud
+      - ./data:/var/lib/opencloud

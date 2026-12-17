@@ -1,0 +1,57 @@
+{
+  "name": "opencloud",
+  "description": "OpenCloud WebDAV and web storage on a mounted OMV share",
+  "recipes": {
+    "docker-compose": {
+      "action": "install",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "script": "packages/opencloud/scripts/install.py",
+      "interpreter": "python3",
+      "description": "Deploy OpenCloud with Docker Compose and private HTTPS",
+      "effects": "Creates local configuration and keys in ~/.local/share/opencloud, saves file content under /mnt/omv/opencloud and starts HTTPS on the selected address, port 9200.",
+      "requires": [
+        "docker",
+        "openssl",
+        "mountpoint"
+      ],
+      "parameters": {
+        "BIND_ADDRESS": {
+          "description": "Private IPv4 address for HTTPS, defaults to loopback on first install, retained on reruns."
+        },
+        "HOST": {
+          "description": "Resolvable DNS name for HTTPS, defaults to localhost on first install, retained on reruns."
+        }
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "ubuntu": "docker-compose",
+      "debian": "docker-compose"
+    }
+  },
+  "notes": [
+    "Requires Docker Compose v2 and a writable mount at /mnt/omv. Read packages/opencloud/README.md for TLS, account setup, storage and backup details."
+  ],
+  "references": [
+    {
+      "path": "packages/opencloud/scripts/install.py",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "TLS, user provisioning and OMV storage setup."
+    },
+    {
+      "path": "packages/opencloud/scripts/compose.yaml",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Pinned OpenCloud service definition."
+    }
+  ]
+}
