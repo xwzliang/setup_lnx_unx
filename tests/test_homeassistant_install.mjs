@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { configure, guestAddress, targetOrigin, welcomeOrigin } from '../setup_homeassistant/install.mjs';
+import { configure, configureBluetooth, guestAddress, targetOrigin, welcomeOrigin } from '../setup_homeassistant/install.mjs';
 import { configureSsh, installXiaomiHome, localPublicKey, parsePublicKey, xiaomiBrowserArgs } from '../setup_homeassistant/install-extras.mjs';
 
 const target = 'http://192.0.2.10:8123';
@@ -352,4 +352,46 @@ test('fresh setup creates the owner and sends the expected Supervisor requests',
     await configure(target, { ...options, 'resume-if-needed': true }, 'sentinel-secret');
     assert.deepEqual(mutations, ['/auth/login_flow', '/auth/login_flow/owner-flow', '/auth/token', '/auth/revoke']);
   });
+});
+
+test('Bluetooth integration setup completes single/multiple adapter flows and prunes stale entries', async () => {
+  const entries = [
+    { entry_id: 'stale-1', state: 'setup_retry', disabled_by: null },
+  ];
+  const deleted = [];
+  const posted = [];
+  const call = async ({ type, domain }) => {
+    assert.equal(type, 'config_entries/get');
+    assert.equal(domain, 'bluetooth');
+    return [...entries];
+  };
+  const post = async (path, data) => {
+    posted.push([path, data]);
+    if (path === '/api/config/config_entries/flow') {
+      return { type: 'form', flow_id: 'bt-flow-1', step_id: 'single_adapter' };
+    }
+    if (path === '/api/config/config_entries/flow/bt-flow-1') {
+      entries.push({ entry_id: 'bt-new', state: 'loaded', disabled_by: null });
+      return { type: 'create_entry', title: 'Barrot USB2.0-BT' };
+    }
+    throw new Error(`Unexpected POST ${path}`);
+  };
+  const removeEntry = async (entryId) => { deleted.push(entryId); };
+
+  assert.equal(await configureBluetooth(call, post, removeEntry, { retries: 0 }), true);
+  assert.deepEqual(posted, [
+    ['/api/config/config_entries/flow', { handler: 'bluetooth' }],
+    ['/api/config/config_entries/flow/bt-flow-1', {}],
+  ]);
+  assert.deepEqual(deleted, ['stale-1']);
+
+  await assert.rejects(
+    configureBluetooth(
+      async () => [],
+      async () => ({ type: 'abort', reason: 'no_adapters' }),
+      undefined,
+      { retries: 0 },
+    ),
+    /No Bluetooth adapter/,
+  );
 });

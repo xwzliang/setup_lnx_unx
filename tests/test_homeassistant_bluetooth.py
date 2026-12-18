@@ -159,6 +159,30 @@ class BluetoothWorkflowTests(unittest.TestCase):
                 bt.main(["--apply"])
         self.assertIn("running VM 101", str(ctx.exception))
 
+    def test_local_proxmox_skip_ha_runs_without_ssh(self):
+        calls = []
+
+        def fake_run(cmd, *, input=None, capture_output=False, text=False, check=False):
+            calls.append(cmd)
+            if cmd == ["qm", "list"]:
+                return _completed(QM_LIST_SAMPLE)
+            if cmd == ["python3", "-"]:
+                return _completed(json.dumps(USB_DEVICES_SAMPLE))
+            if cmd[0] == "sh":
+                return _completed("")
+            if cmd == ["qm", "config", "105"]:
+                return _completed("name: ha\n")
+            if cmd == ["qm", "set", "105", "--usb0", "host=33fa:0010"]:
+                return _completed("")
+            raise AssertionError(f"Unexpected local command: {cmd}")
+
+        buf = io.StringIO()
+        with patch.object(bt.subprocess, "run", side_effect=fake_run), contextlib.redirect_stdout(buf):
+            code = bt.main(["--local-proxmox", "--skip-ha", "--apply", "--vmid", "105"])
+        self.assertEqual(code, 0)
+        self.assertIn(["qm", "set", "105", "--usb0", "host=33fa:0010"], calls)
+        self.assertFalse(any(cmd[0] == "ssh" for cmd in calls))
+
     def test_setup_cli_previews_configure_bluetooth_recipe(self):
         with patch("subprocess.run", side_effect=AssertionError("preview executed a process")):
             code, output, error = invoke("configure", "homeassistant", "--recipe", "configure-bluetooth", "--os", "macos")

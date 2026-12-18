@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { configureSsh, installXiaomiHome, localPublicKey, openXiaomiBrowser } from './install-extras.mjs';
 
 const APPS = ['core_ssh', 'a0d7b954_ssh', 'a0d7b954_nodered'];
@@ -50,6 +50,9 @@ Home Assistant options
   --no-trusted-web-login Skip LAN passwordless web login configuration for a Proxmox VM
   --xiaomi-home          Install Xiaomi Home and acknowledge the Marketplace notice
   --xiaomi-browser PATH  Open Xiaomi authorization in this Chrome/Chromium executable
+  --bluetooth            Pass through the Proxmox USB Bluetooth adapter and set up Bluetooth
+  --bluetooth-usb ID     Explicit USB VID:PID to pass through on Proxmox (implies --bluetooth)
+  --bluetooth-slot SLOT  Proxmox USB slot for Bluetooth passthrough (default usb0)
   --resume               Sign in to continue a previously started configure run
   --resume-if-needed     Sign in if onboarding already created the owner
   --mcp-codex            Register the new server in local Codex and start OAuth
@@ -181,6 +184,17 @@ async function primaryIPv4(remote, vmid, mac) {
   return guestIPv4(JSON.parse(interfaces), mac);
 }
 
+async function attachProxmoxBluetooth(options) {
+  const script = fileURLToPath(new URL('./configure_bluetooth.py', import.meta.url));
+  const python = process.env.SETUP_PYTHON || 'python3';
+  const args = [script, '--skip-ha', '--apply', '--vmid', options.vmid];
+  if (options['local-proxmox']) args.push('--local-proxmox');
+  else args.push('--pve-host', options.proxmox ?? 'pve');
+  if (options['bluetooth-slot']) args.push('--usb-slot', options['bluetooth-slot']);
+  if (options['bluetooth-usb']) args.push('--usb-id', options['bluetooth-usb']);
+  await run(python, args);
+}
+
 async function provision(options) {
   const remote = proxmoxRemote(options);
   const { vmid } = options;
@@ -192,6 +206,7 @@ async function provision(options) {
   }
   const input = await readFile(new URL('./provision-proxmox.sh', import.meta.url));
   await proxmox(remote, ['/bin/bash', '-s', '--', ...settings], { input });
+  if (options.bluetooth) await attachProxmoxBluetooth(options);
   return waitForGuest(remote, vmid, options.timeout);
 }
 
@@ -342,6 +357,71 @@ async function withSocket(origin, token, timeout, configure) {
   }
 }
 
+function firstAdapterChoice(dataSchema) {
+  for (const field of dataSchema ?? []) {
+    const { options } = field ?? {};
+    if (Array.isArray(options) && options.length) {
+      return Array.isArray(options[0]) ? options[0][0] : options[0];
+    }
+    if (options && typeof options === 'object') {
+      const keys = Object.keys(options);
+      if (keys.length) return keys[0];
+    }
+  }
+  return undefined;
+}
+
+export async function configureBluetooth(call, post, removeEntry, { retries = 5, retryDelayMs = 2000 } = {}) {
+  let entries = await call({ type: 'config_entries/get', domain: 'bluetooth' });
+  let configured = false;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const flow = await post(FLOW, { handler: 'bluetooth' });
+    if (flow.type === 'create_entry' || (flow.type === 'abort' && flow.reason === 'already_configured')) {
+      configured = true;
+      break;
+    }
+    if (flow.type === 'abort' && flow.reason === 'no_adapters') {
+      if (entries.some(({ state, disabled_by: disabledBy }) => state === 'loaded' && !disabledBy)) {
+        configured = true;
+        break;
+      }
+      if (attempt < retries) {
+        await sleep(retryDelayMs);
+        continue;
+      }
+      throw new Error('No Bluetooth adapter was detected in Home Assistant.');
+    }
+    if (flow.type === 'form' && (flow.step_id === 'single_adapter' || flow.step_id === 'multiple_adapters')) {
+      identifier(flow.flow_id, 'Bluetooth setup flow ID');
+      const payload = flow.step_id === 'multiple_adapters'
+        ? { address: firstAdapterChoice(flow.data_schema) }
+        : {};
+      if (flow.step_id === 'multiple_adapters' && !payload.address) {
+        throw new Error('Home Assistant did not offer a selectable Bluetooth adapter.');
+      }
+      const result = await post(`${FLOW}/${flow.flow_id}`, payload);
+      if (result.type !== 'create_entry' && !(result.type === 'abort' && result.reason === 'already_configured')) {
+        throw new Error('Home Assistant did not finish the Bluetooth integration setup.');
+      }
+      configured = true;
+      break;
+    }
+    throw new Error(`Unexpected Home Assistant Bluetooth setup flow response (${flow.type ?? 'unknown'}).`);
+  }
+  if (!configured) throw new Error('Home Assistant did not finish the Bluetooth integration setup.');
+
+  entries = await call({ type: 'config_entries/get', domain: 'bluetooth' });
+  const hasLoaded = entries.some(({ state, disabled_by: disabledBy }) => state === 'loaded' && !disabledBy);
+  if (hasLoaded && removeEntry) {
+    for (const entry of entries) {
+      if (entry.state === 'setup_retry' || entry.state === 'setup_error') {
+        await removeEntry(entry.entry_id);
+      }
+    }
+  }
+  return true;
+}
+
 async function configureMcpServer(call, post) {
   const entries = await call({ type: 'config_entries/get', domain: 'mcp_server' });
   if (entries.length) return entries.some(({ disabled_by: disabledBy }) => !disabledBy);
@@ -470,6 +550,10 @@ export async function configure(origin, options, password, settings, guest) {
         await post(`${ONBOARDING}/integration`, { client_id: `${origin}/`, redirect_uri: `${origin}/` });
       }
       await configureMcpServer(call, post);
+      if (options.bluetooth) {
+        const removeEntry = (entryId) => request(origin, `/api/config/config_entries/entry/${entryId}`, { method: 'DELETE', token });
+        await configureBluetooth(call, post, removeEntry, { retries: options.timeout >= 10000 ? 5 : 0 });
+      }
       await configureApps(call);
       if (options.sshKey) await configureSsh(supervisorApi(call), options.sshKey, options['ssh-user']);
       if (options['xiaomi-home']) {
@@ -508,6 +592,7 @@ function argumentsFor(argv) {
     'settings-file': { type: 'string' }, resume: { type: 'boolean' }, 'resume-if-needed': { type: 'boolean' }, timeout: string('1200'),
     'ssh-public-key': { type: 'string' }, 'ssh-user': { type: 'string' }, 'xiaomi-home': { type: 'boolean' },
     'xiaomi-browser': { type: 'string' }, 'no-ssh': { type: 'boolean' }, 'no-trusted-web-login': { type: 'boolean' },
+    bluetooth: { type: 'boolean' }, 'bluetooth-usb': { type: 'string' }, 'bluetooth-slot': { type: 'string' },
     'mcp-codex': { type: 'boolean' }, 'mcp-name': { type: 'string' },
     'mcp-login': { type: 'boolean' }, 'mcp-token-file': { type: 'string' },
   } });
@@ -526,6 +611,15 @@ async function main(argv) {
   if (options.target && !['configure', 'mcp'].includes(command)) throw new Error('--target applies only to configure or mcp.');
   if (options['no-ssh'] && (options['ssh-public-key'] || options['ssh-user'])) throw new Error('--no-ssh cannot be combined with SSH options.');
   if (options['xiaomi-browser'] && !options['xiaomi-home']) throw new Error('--xiaomi-browser requires --xiaomi-home.');
+  if (options['bluetooth-usb']) {
+    identifier(options['bluetooth-usb'].toLowerCase(), '--bluetooth-usb', /^[0-9a-f]{4}:[0-9a-f]{4}$/);
+    options.bluetooth = true;
+  }
+  if (options['bluetooth-slot']) {
+    identifier(options['bluetooth-slot'], '--bluetooth-slot', /^usb[0-9]+$/);
+    if (!options.bluetooth) throw new Error('--bluetooth-slot requires --bluetooth or --bluetooth-usb.');
+  }
+  if (options.bluetooth && command === 'mcp') throw new Error('--bluetooth does not apply to the mcp command.');
   if (command === 'provision' && (options['ssh-public-key'] || options['xiaomi-home'])) throw new Error('Use install or configure to set up SSH or Xiaomi Home.');
   if (command === 'configure' && !options.target && !options.vmid) throw new Error('Configure requires --target or --vmid.');
   if (options['mcp-codex'] && !['install', 'configure'].includes(command)) {
@@ -573,6 +667,9 @@ async function main(argv) {
       }
     }
     password = await passwordFor(options);
+  }
+  if (command === 'configure' && options.bluetooth && options.vmid) {
+    await attachProxmoxBluetooth(options);
   }
   const origin = target ?? (command === 'configure'
     ? await waitForGuest(proxmoxRemote(options), options.vmid, options.timeout, options.resume || options['resume-if-needed'])

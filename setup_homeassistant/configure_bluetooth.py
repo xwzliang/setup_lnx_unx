@@ -270,6 +270,28 @@ def run_ssh(
     return proc
 
 
+def run_pve(
+    host: str | None,
+    remote_cmd: list[str],
+    *,
+    input_text: str | None = None,
+    check: bool = True,
+) -> subprocess.CompletedProcess[str]:
+    if host is None:
+        proc = subprocess.run(
+            remote_cmd,
+            input=input_text,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if check and proc.returncode != 0:
+            detail = proc.stderr.strip() or proc.stdout.strip() or f"exit status {proc.returncode}"
+            raise BluetoothSetupError(f"Local Proxmox command failed: {detail}")
+        return proc
+    return run_ssh(host, remote_cmd, input_text=input_text, check=check)
+
+
 def parse_qm_list(output: str) -> list[dict[str, Any]]:
     vms: list[dict[str, Any]] = []
     for line in output.splitlines():
@@ -369,6 +391,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Configure Proxmox USB Bluetooth passthrough and Home Assistant Bluetooth integration."
     )
     parser.add_argument("--pve-host", default="pve", help="Proxmox SSH host alias (default: pve)")
+    parser.add_argument("--local-proxmox", action="store_true", help="Run Proxmox commands directly on the local node")
     parser.add_argument("--ha-host", default="ha", help="Home Assistant OS SSH host alias (default: ha)")
     parser.add_argument("--vmid", type=int, help="Proxmox VM ID for Home Assistant (auto-detected by --vm-name if omitted)")
     parser.add_argument("--vm-name", default="ha", help="Proxmox VM name to match when --vmid is omitted (default: ha)")
@@ -395,16 +418,18 @@ def main(argv: list[str] | None = None) -> int:
         raise BluetoothSetupError(f"Invalid --usb-slot '{args.usb_slot}'; expected usb0, usb1, etc.")
 
     apply_changes = bool(args.apply and not args.dry_run)
+    pve_host = None if args.local_proxmox else args.pve_host
+    pve_label = "local Proxmox node" if pve_host is None else f"Proxmox host '{pve_host}'"
     mode = "APPLY" if apply_changes else "DRY-RUN"
-    print(f"[{mode}] Checking Proxmox host '{args.pve_host}'...")
+    print(f"[{mode}] Checking {pve_label}...")
 
-    qm_list_out = run_ssh(args.pve_host, ["qm", "list"]).stdout
+    qm_list_out = run_pve(pve_host, ["qm", "list"]).stdout
     vms = parse_qm_list(qm_list_out)
     vms_by_id = {vm["vmid"]: vm for vm in vms}
     target_vm = resolve_target_vm(vms, args.vmid, args.vm_name)
     vmid = target_vm["vmid"]
 
-    usb_devices = json.loads(run_ssh(args.pve_host, ["python3", "-"], input_text=PVE_DETECT_USB_SCRIPT).stdout or "[]")
+    usb_devices = json.loads(run_pve(pve_host, ["python3", "-"], input_text=PVE_DETECT_USB_SCRIPT).stdout or "[]")
     adapter = select_bluetooth_usb(usb_devices, args.usb_id)
     usb_id = adapter["usb_id"]
     desired_usb_value = build_usb_passthrough_value(usb_id, usb3=args.usb3)
@@ -414,8 +439,8 @@ def main(argv: list[str] | None = None) -> int:
         f"Bluetooth USB adapter: {usb_id} ({adapter.get('product') or adapter.get('bus_port')})"
     )
 
-    grep_proc = run_ssh(
-        args.pve_host,
+    grep_proc = run_pve(
+        pve_host,
         ["sh", "-c", "grep -H '^usb[0-9]*:' /etc/pve/qemu-server/*.conf 2>/dev/null || true"],
     )
     conflicts = parse_usb_conflicts(grep_proc.stdout, vmid, usb_id, vms_by_id)
@@ -430,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{usb_id} in {conflict['slot']}. Do not start it concurrently with VM {vmid}."
         )
 
-    vm_config = parse_qm_config(run_ssh(args.pve_host, ["qm", "config", str(vmid)]).stdout)
+    vm_config = parse_qm_config(run_pve(pve_host, ["qm", "config", str(vmid)]).stdout)
     current_usb_value = vm_config.get(args.usb_slot)
     pve_changed = False
 
@@ -438,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Proxmox VM {vmid} already has {args.usb_slot}: {desired_usb_value}.")
     elif apply_changes:
         print(f"Updating Proxmox VM {vmid}: qm set {vmid} --{args.usb_slot} {desired_usb_value}")
-        run_ssh(args.pve_host, ["qm", "set", str(vmid), f"--{args.usb_slot}", desired_usb_value])
+        run_pve(pve_host, ["qm", "set", str(vmid), f"--{args.usb_slot}", desired_usb_value])
         pve_changed = True
     else:
         print(

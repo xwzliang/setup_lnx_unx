@@ -184,9 +184,18 @@ By default, the script auto-detects the `ha` VM on `pve` and the connected USB
 Bluetooth adapter (class `e0:01:01` or `btusb`), updates `usb0` via `qm set`,
 waits for `hci0` inside Home Assistant OS, configures the Bluetooth integration
 through the local Home Assistant API, and deletes stale broken Bluetooth entries
-whose adapter is no longer present. Use `--pve-host`, `--ha-host`, `--vmid`,
-`--vm-name`, `--usb-slot`, `--usb-id VID:PID`, `--usb3`, `--token-file`,
-`--keep-stale`, or `--skip-ha` to customize the run.
+whose adapter is no longer present. Use `--pve-host`, `--local-proxmox`,
+`--ha-host`, `--vmid`, `--vm-name`, `--usb-slot`, `--usb-id VID:PID`, `--usb3`,
+`--token-file`, `--keep-stale`, or `--skip-ha` to customize the run.
+
+To automate both Proxmox USB Bluetooth passthrough and the Home Assistant
+Bluetooth integration during a fresh install, VM provisioning, or `configure`
+run, pass `--bluetooth` (and optionally `--bluetooth-usb VID:PID` or
+`--bluetooth-slot usb0`) to `install-haos`, `provision-vm`, or `configure-haos`:
+
+```sh
+./setup run homeassistant --recipe install-haos --apply -- --vmid 106 --name haos-new --bluetooth
+```
 
 ## Set up Home Assistant MCP for Codex
 
