@@ -245,6 +245,44 @@ print(json.dumps({
 """
 
 
+PVE_BLACKLIST_BTUSB_SCRIPT = r"""
+import os, subprocess, sys
+
+apply_changes = sys.argv[1] == "apply"
+path = "/etc/modprobe.d/blacklist-btusb.conf"
+desired = "blacklist btusb\n"
+existing = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+needs_file = "blacklist btusb" not in existing.splitlines()
+loaded = os.path.isdir("/sys/module/btusb")
+
+if not needs_file and not loaded:
+    print("unchanged")
+    raise SystemExit(0)
+
+if not apply_changes:
+    parts = []
+    if needs_file:
+        parts.append(f"write {path}")
+    if loaded:
+        parts.append("unload btusb")
+    print("would:" + ",".join(parts))
+    raise SystemExit(0)
+
+actions = []
+if needs_file:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as fh:
+        if existing and not existing.endswith("\n"):
+            fh.write("\n")
+        fh.write(desired)
+    actions.append(f"wrote {path}")
+if loaded:
+    subprocess.run(["modprobe", "-r", "btusb"], check=True)
+    actions.append("unloaded btusb")
+print("changed:" + ",".join(actions))
+"""
+
+
 class BluetoothSetupError(Exception):
     """Raised when Bluetooth setup cannot proceed safely."""
 
@@ -406,6 +444,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--wait-seconds", type=float, default=20.0, help="Seconds to wait for hci0 after attaching USB")
     parser.add_argument("--keep-stale", action="store_true", help="Do not delete stale broken Bluetooth config entries")
+    parser.add_argument("--keep-host-btusb", action="store_true", help="Do not blacklist/unload btusb on the Proxmox host")
     parser.add_argument("--skip-ha", action="store_true", help="Only configure Proxmox USB passthrough; skip HA API steps")
     parser.add_argument("--apply", action="store_true", help="Apply changes on Proxmox and Home Assistant")
     parser.add_argument("--dry-run", action="store_true", help="Inspect and print planned changes without modifying anything")
@@ -454,6 +493,17 @@ def main(argv: list[str] | None = None) -> int:
             f"Warning: stopped VM {conflict['vmid']} ({conflict['name']}) also references "
             f"{usb_id} in {conflict['slot']}. Do not start it concurrently with VM {vmid}."
         )
+
+    if not args.keep_host_btusb:
+        btusb_status = run_pve(
+            pve_host,
+            ["python3", "-", "apply" if apply_changes else "dry-run"],
+            input_text=PVE_BLACKLIST_BTUSB_SCRIPT,
+        ).stdout.strip()
+        if btusb_status.startswith("changed:"):
+            print(f"Proxmox host btusb: {btusb_status.removeprefix('changed:')}.")
+        elif btusb_status.startswith("would:"):
+            print(f"Would configure Proxmox host btusb: {btusb_status.removeprefix('would:')}.")
 
     vm_config = parse_qm_config(run_pve(pve_host, ["qm", "config", str(vmid)]).stdout)
     current_usb_value = vm_config.get(args.usb_slot)

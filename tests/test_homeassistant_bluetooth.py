@@ -81,6 +81,8 @@ class BluetoothWorkflowTests(unittest.TestCase):
                 return _completed(QM_LIST_SAMPLE)
             if host == "pve" and remote_cmd == ["python3", "-"]:
                 return _completed(json.dumps(USB_DEVICES_SAMPLE))
+            if host == "pve" and remote_cmd == ["python3", "-", "dry-run"]:
+                return _completed("would:write /etc/modprobe.d/blacklist-btusb.conf,unload btusb\n")
             if remote_cmd[0] == "sh":
                 return _completed("/etc/pve/qemu-server/101.conf:usb2: host=33fa:0010,usb3=1\n")
             if remote_cmd == ["qm", "config", "105"]:
@@ -107,6 +109,8 @@ class BluetoothWorkflowTests(unittest.TestCase):
                 return _completed(QM_LIST_SAMPLE)
             if host == "pve" and remote_cmd == ["python3", "-"]:
                 return _completed(json.dumps(USB_DEVICES_SAMPLE))
+            if host == "pve" and remote_cmd == ["python3", "-", "apply"]:
+                return _completed("changed:wrote /etc/modprobe.d/blacklist-btusb.conf,unloaded btusb\n")
             if remote_cmd[0] == "sh":
                 return _completed("")
             if remote_cmd == ["qm", "config", "105"]:
@@ -168,6 +172,8 @@ class BluetoothWorkflowTests(unittest.TestCase):
                 return _completed(QM_LIST_SAMPLE)
             if cmd == ["python3", "-"]:
                 return _completed(json.dumps(USB_DEVICES_SAMPLE))
+            if cmd == ["python3", "-", "apply"]:
+                return _completed("unchanged\n")
             if cmd[0] == "sh":
                 return _completed("")
             if cmd == ["qm", "config", "105"]:

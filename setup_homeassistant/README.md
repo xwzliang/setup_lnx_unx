@@ -181,12 +181,14 @@ Apply the USB passthrough and Home Assistant Bluetooth integration setup:
 ```
 
 By default, the script auto-detects the `ha` VM on `pve` and the connected USB
-Bluetooth adapter (class `e0:01:01` or `btusb`), updates `usb0` via `qm set`,
-waits for `hci0` inside Home Assistant OS, configures the Bluetooth integration
-through the local Home Assistant API, and deletes stale broken Bluetooth entries
-whose adapter is no longer present. Use `--pve-host`, `--local-proxmox`,
-`--ha-host`, `--vmid`, `--vm-name`, `--usb-slot`, `--usb-id VID:PID`, `--usb3`,
-`--token-file`, `--keep-stale`, or `--skip-ha` to customize the run.
+Bluetooth adapter (class `e0:01:01` or `btusb`), blacklists and unloads `btusb`
+on Proxmox so the host does not contend with the guest for the dongle, updates
+`usb0` via `qm set`, waits for `hci0` inside Home Assistant OS, configures the
+Bluetooth integration through the local Home Assistant API, and deletes stale
+broken Bluetooth entries whose adapter is no longer present. Use `--pve-host`,
+`--local-proxmox`, `--ha-host`, `--vmid`, `--vm-name`, `--usb-slot`,
+`--usb-id VID:PID`, `--usb3`, `--token-file`, `--keep-stale`,
+`--keep-host-btusb`, or `--skip-ha` to customize the run.
 
 To automate both Proxmox USB Bluetooth passthrough and the Home Assistant
 Bluetooth integration during a fresh install, VM provisioning, or `configure`
