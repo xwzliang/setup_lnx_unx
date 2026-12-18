@@ -95,6 +95,29 @@
         ]
       }
     },
+    "configure-bluetooth": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu",
+        "macos"
+      ],
+      "script": "setup_homeassistant/configure_bluetooth.py",
+      "interpreter": "python3",
+      "description": "Configure Proxmox USB Bluetooth passthrough and Home Assistant Bluetooth",
+      "effects": "Detects the Proxmox USB Bluetooth adapter, attaches it to the Home Assistant VM, configures the Bluetooth integration, and removes stale broken adapter entries. Pass --dry-run to inspect without modifying Proxmox or Home Assistant.",
+      "requires": [
+        "ssh"
+      ],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--pve-host HOST] [--ha-host HOST] [--vmid ID] [--usb-id VID:PID] [--dry-run] [OPTIONS]",
+        "prefix": [
+          "--apply"
+        ]
+      }
+    },
     "check-mcp": {
       "action": "run",
       "os": [

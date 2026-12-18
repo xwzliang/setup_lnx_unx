@@ -106,7 +106,7 @@ Package availability depends on the OS release and configured repositories.
 | [grep](../packages/grep/package.json) | macos: brew | — | Grep |
 | [guacamole](../packages/guacamole/package.json) | — | — | Guacamole |
 | [hfsprogs](../packages/hfsprogs/package.json) | ubuntu: apt | — | Hfsprogs |
-| [homeassistant](../packages/homeassistant/package.json) | 1 install script(s) | 7 configure/workflow script(s) | Provision, configure, and migrate Home Assistant OS |
+| [homeassistant](../packages/homeassistant/package.json) | 1 install script(s) | 8 configure/workflow script(s) | Provision, configure, and migrate Home Assistant OS |
 | [hover](../packages/hover/package.json) | ubuntu: go, debian: go, macos: go | — | Hover is a simple build tool to create Flutter desktop applications |
 | [iina](../packages/iina/package.json) | macos: brew | 1 configure/workflow script(s) | Iina |
 | [imagemagick](../packages/imagemagick/package.json) | ubuntu: apt, macos: brew, debian: apt | 1 configure/workflow script(s) | Image conversion and processing |

@@ -159,6 +159,35 @@ verification, provision a trusted
 Scripts, scenes, integrations, and automation runtime state are covered by
 the full Supervisor backup workflow below.
 
+## Configure Bluetooth passthrough and integration
+
+Use `configure-bluetooth` from a Debian, Ubuntu, or macOS workstation with
+OpenSSH access to both the Proxmox host (`pve`) and Home Assistant OS (`ha`).
+The Home Assistant SSH login needs passwordless `sudo` and an administrator
+long-lived access token at `/config/.home-assistant/token`.
+
+Preview the command first without `--apply`, or run a live read-only check with
+`--dry-run`:
+
+```sh
+./setup configure homeassistant --recipe configure-bluetooth
+./setup configure homeassistant --recipe configure-bluetooth --apply -- --dry-run
+```
+
+Apply the USB passthrough and Home Assistant Bluetooth integration setup:
+
+```sh
+./setup configure homeassistant --recipe configure-bluetooth --apply
+```
+
+By default, the script auto-detects the `ha` VM on `pve` and the connected USB
+Bluetooth adapter (class `e0:01:01` or `btusb`), updates `usb0` via `qm set`,
+waits for `hci0` inside Home Assistant OS, configures the Bluetooth integration
+through the local Home Assistant API, and deletes stale broken Bluetooth entries
+whose adapter is no longer present. Use `--pve-host`, `--ha-host`, `--vmid`,
+`--vm-name`, `--usb-slot`, `--usb-id VID:PID`, `--usb3`, `--token-file`,
+`--keep-stale`, or `--skip-ha` to customize the run.
+
 ## Set up Home Assistant MCP for Codex
 
 `install` and `configure` enable the MCP Server integration. Add
