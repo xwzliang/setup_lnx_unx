@@ -1,0 +1,46 @@
+{
+  "name": "opencli",
+  "description": "OpenCLI browser automation CLI and agent skills",
+  "install": {
+    "ubuntu": {"manager": "npm", "package": "@jackwener/opencli"},
+    "debian": {"manager": "npm", "package": "@jackwener/opencli"}
+  },
+  "recipes": {
+    "skills": {
+      "action": "configure",
+      "os": ["ubuntu", "debian"],
+      "script": "packages/opencli/scripts/opencli.sh",
+      "interpreter": "sh",
+      "description": "Install OpenCLI skills for the current user and check the browser connection",
+      "effects": "Runs npx skills add jackwener/opencli --global, which can prompt for agent selection and update user skills. Then runs opencli doctor and opencli daemon status.",
+      "requires": ["npx", "opencli"],
+      "parameters": {},
+      "arguments": {"prefix": ["skills"], "minimum": 0, "usage": "No arguments"}
+    },
+    "check": {
+      "action": "run",
+      "os": ["ubuntu", "debian"],
+      "script": "packages/opencli/scripts/opencli.sh",
+      "interpreter": "sh",
+      "description": "Diagnose the OpenCLI Browser Bridge and daemon",
+      "effects": "Runs opencli doctor and opencli daemon status without installing skills or changing browser settings.",
+      "requires": ["opencli"],
+      "parameters": {},
+      "arguments": {"prefix": ["check"], "minimum": 0, "usage": "No arguments"}
+    }
+  },
+  "defaults": {
+    "configure": {"ubuntu": "skills", "debian": "skills"}
+  },
+  "references": [
+    {
+      "path": "packages/opencli/scripts/opencli.sh",
+      "os": ["ubuntu", "debian"],
+      "note": "User-level agent skills and independent browser diagnostics."
+    }
+  ],
+  "notes": [
+    "Use Node.js 22.20.0 or newer for the current skills CLI. Make sure npm's global executables are on PATH.",
+    "Browser automation requires the OpenCLI Browser Bridge extension in your browser profile. See the OpenCLI section of README.md."
+  ]
+}

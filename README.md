@@ -148,6 +148,35 @@ checkouts and local edits are preserved. No Dropbox directory or symlink is
 required. Credentials belong in `~/.authinfo`, sounds in
 `~/.local/share/sounds/`, and the optional wallpaper at `~/Pictures/WallPaper0.JPG`.
 
+## OpenCLI and the Linux clipboard
+
+On Ubuntu and Debian, the following commands preview each operation. Add
+`--apply` to the commands you want to run. No extra parameters are required.
+
+```sh
+./setup install xclip
+./setup install opencli
+./setup configure opencli
+./setup run opencli --recipe check
+```
+
+Installing xclip uses APT and sudo. Clipboard operations need an X11 display.
+For the former Linux server package list, preview all nine individual installs
+with `for p in git curl vim tmux mosh rename jq fzf xclip; do ./setup install "$p"; done`.
+Chrome remains a separate `./setup install google-chrome` recipe on Ubuntu.
+
+[OpenCLI](https://github.com/jackwener/opencli) installs through the active
+npm global prefix. Check that its bin directory is on PATH and use the same
+Node environment for installation and configuration. The CLI requires Node
+20.18.1 or later. Use Node 22.20.0 or later with npm and npx for the current
+[skills installer](https://github.com/vercel-labs/skills).
+
+For browser automation, enable OpenCLI's Browser Bridge in the desired
+browser profile. Configuration prompts for agent skills, installs or updates
+them at user scope and runs browser and daemon diagnostics. Use
+`./setup setup opencli` to preview both phases together. The separate
+`check` workflow runs both diagnostics even if the browser is disconnected.
+
 ## OpenCode with Home GPU inference
 
 Use the [OpenCode setup guide](packages/opencode/README.md) to install the

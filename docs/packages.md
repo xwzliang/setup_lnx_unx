@@ -162,6 +162,7 @@ Package availability depends on the OS release and configured repositories.
 | [numpy](../packages/numpy/package.json) | ubuntu: pip, debian: pip, macos: pip | — | Numpy |
 | [nvidia](../packages/nvidia/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Nvidia |
 | [ocrmypdf](../packages/ocrmypdf/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Ocrmypdf |
+| [opencli](../packages/opencli/package.json) | ubuntu: npm, debian: npm | 2 configure/workflow script(s) | OpenCLI browser automation CLI and agent skills |
 | [opencloud](../packages/opencloud/package.json) | 1 install script(s) | — | OpenCloud WebDAV and web storage on a mounted OMV share |
 | [opencode](../packages/opencode/package.json) | 1 install script(s) | 2 configure/workflow script(s) | OpenCode CLI with authenticated Home GPU inference over HTTPS |
 | [openjdk@8](../packages/openjdk@8/package.json) | macos: brew | — | Install old java 8 for some programs |
@@ -254,6 +255,7 @@ Package availability depends on the OS release and configured repositories.
 | [webpack-cli](../packages/webpack-cli/package.json) | ubuntu: npm, debian: npm, macos: npm | — | The official CLI of webpack |
 | [wget](../packages/wget/package.json) | macos: brew | — | Wget |
 | [workstation](../packages/workstation/package.json) | — | 6 configure/workflow script(s) | Workstation |
+| [xclip](../packages/xclip/package.json) | ubuntu: apt, debian: apt | — | Read and write the X11 clipboard from the command line |
 | [xiaomi-home-auto-refresh](../packages/xiaomi-home-auto-refresh/package.json) | — | 2 configure/workflow script(s) | Import new Xiaomi Home devices automatically on Home Assistant |
 | [xss-lock](../packages/xss-lock/package.json) | ubuntu: apt, debian: apt | — | invoke external screen lock in response to X ScreenSaver events |
 | [xterm](../packages/xterm/package.json) | ubuntu: apt, debian: apt | — | Xterm |

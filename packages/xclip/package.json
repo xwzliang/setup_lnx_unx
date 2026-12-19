@@ -1,0 +1,11 @@
+{
+  "name": "xclip",
+  "description": "Read and write the X11 clipboard from the command line",
+  "install": {
+    "ubuntu": {"manager": "apt", "package": "xclip"},
+    "debian": {"manager": "apt", "package": "xclip"}
+  },
+  "notes": [
+    "Clipboard access requires a running X server and a usable DISPLAY."
+  ]
+}
