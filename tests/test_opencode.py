@@ -105,11 +105,18 @@ class OpenCodeTests(unittest.TestCase):
     def test_failed_tls_or_authentication_preserves_configuration(self):
         self.config.parent.mkdir(parents=True)
         self.config.write_text("{}")
-        with patch.object(client.ssl, "create_default_context"), \
+        with patch.object(client.ssl.SSLContext, "load_verify_locations") as load_ca, \
                 patch.object(client.http.client, "HTTPSConnection") as conn:
             conn.return_value.getresponse.return_value.status = 401
             with self.assertRaisesRegex(ValueError, "HTTP 401"):
                 client.configure()
+            tls = conn.call_args.kwargs["context"]
+            self.assertEqual(tls.verify_mode, client.ssl.CERT_REQUIRED)
+            self.assertTrue(tls.check_hostname)
+            self.assertFalse(tls.hostname_checks_common_name)
+            self.assertEqual(tls.cert_store_stats()["x509_ca"], 0)
+            load_ca.assert_called_once()
+            self.assertEqual(Path(load_ca.call_args.kwargs["cafile"]).name, "ca.pem")
             self.assertEqual(self.config.read_text(), "{}")
             self.assertFalse((self.config.parent / "home-gpu").exists())
             self.profile["providers"]["home"]["settings"]["baseURL"] = "http://gpu.test/v1"

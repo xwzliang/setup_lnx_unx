@@ -29,6 +29,9 @@ opencode --version
 The first setup command previews the steps. The second installs the CLI,
 copies just the three files with scp or from the local directory, and checks
 authenticated health and model discovery with certificate verification.
+The check trusts only the supplied CA and requires the gateway address
+in the certificate's subject alternative names. This also works with the
+original gateway certificates without key identifiers on Python 3.13.
 Verify the server SSH host key on first use. SSH can prompt for your password
 for each file. The configuration step fails if the HTTPS service is unavailable
 or its models differ from the export.

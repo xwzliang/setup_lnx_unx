@@ -152,7 +152,11 @@ def verify(profile, ca, key):
     token = key.read_text().strip()
     if not re.fullmatch(r"[\w-]{32,128}", token, re.ASCII):
         raise ValueError("Invalid device key file")
-    tls = ssl.create_default_context(cafile=str(ca))
+    # The original gateway certificates predate key identifier extensions.
+    # Use the same private trust store on every supported Python version.
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    tls.hostname_checks_common_name = False
+    tls.load_verify_locations(cafile=str(ca))
     # Send the key directly to the configured host, without proxy or redirects.
     conn = http.client.HTTPSConnection(url.hostname, url.port, context=tls, timeout=15)
     try:
