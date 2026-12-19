@@ -148,6 +148,17 @@ checkouts and local edits are preserved. No Dropbox directory or symlink is
 required. Credentials belong in `~/.authinfo`, sounds in
 `~/.local/share/sounds/`, and the optional wallpaper at `~/Pictures/WallPaper0.JPG`.
 
+## OpenCode with Home GPU inference
+
+Use the [OpenCode setup guide](packages/opencode/README.md) to install the
+pinned CLI, import a device credential and verify the gateway over HTTPS.
+OpenCode runs tools and edits files on the client machine.
+
+```sh
+./setup setup opencode --set GPU_SOURCE=user@gpu-host:/absolute/export --apply
+./setup run opencode --recipe check --apply
+```
+
 ## Update Codex CLI
 
 For an existing standalone Codex installation:

@@ -1,0 +1,58 @@
+{
+  "name": "opencode",
+  "description": "OpenCode CLI with authenticated Home GPU inference over HTTPS",
+  "recipes": {
+    "pinned-cli": {
+      "action": "install",
+      "os": ["ubuntu", "debian", "macos"],
+      "script": "packages/opencode/scripts/client.py",
+      "interpreter": "python3",
+      "description": "Install the verified OpenCode 2.6.4 CLI for this user",
+      "effects": "Downloads the matching GitHub release unless cached, verifies SHA-256 and installs a launcher in ~/.local/bin. Leaves shell profiles unchanged.",
+      "requires": ["curl"],
+      "parameters": {
+        "OPENCODE_ARCHIVE": {"description": "Optional absolute path to the official release archive for this OS and CPU."}
+      },
+      "arguments": {"prefix": ["install"], "minimum": 0, "usage": ""}
+    },
+    "home-gpu": {
+      "action": "configure",
+      "os": ["ubuntu", "debian", "macos"],
+      "script": "packages/opencode/scripts/client.py",
+      "interpreter": "python3",
+      "description": "Import the Home GPU configuration, CA certificate and device credential",
+      "effects": "Copies three files from an SSH or local directory, verifies TLS, health and models, backs up changed JSON, merges the home provider and selects its default model. Stores the key privately.",
+      "requires": [],
+      "parameters": {
+        "GPU_SOURCE": {"description": "Trusted export directory, either user@host:/absolute/path or a local absolute path.", "required": true},
+        "KEY_FILE": {"description": "Device key filename within the export directory. Never pass the key value.", "default": "laptop-gpu.key"}
+      },
+      "arguments": {"prefix": ["configure"], "minimum": 0, "usage": ""}
+    },
+    "check": {
+      "action": "run",
+      "os": ["ubuntu", "debian", "macos"],
+      "script": "packages/opencode/scripts/client.py",
+      "interpreter": "python3",
+      "description": "Check gateway health, TLS, credentials and OpenCode model discovery",
+      "effects": "Makes authenticated read-only checks. Adding --chat submits a small OpenCode question that can acquire the GPU and pause eligible movies.",
+      "requires": [],
+      "parameters": {},
+      "arguments": {"prefix": ["check"], "minimum": 0, "usage": "[--chat]"}
+    }
+  },
+  "defaults": {
+    "install": {"ubuntu": "pinned-cli", "debian": "pinned-cli", "macos": "pinned-cli"},
+    "configure": {"ubuntu": "home-gpu", "debian": "home-gpu", "macos": "home-gpu"}
+  },
+  "references": [
+    {
+      "path": "packages/opencode/scripts/client.py",
+      "os": ["ubuntu", "debian", "macos"],
+      "note": "Install the pinned CLI, import a Home GPU client export and test through OpenCode."
+    }
+  ],
+  "notes": [
+    "Supports x86-64 and ARM64. SSH sources need scp. Use a separate bearer key per device. See packages/opencode/README.md."
+  ]
+}
