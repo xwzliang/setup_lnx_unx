@@ -38,6 +38,7 @@ class UbuntuRecipes(unittest.TestCase):
         release.write_text("VERSION_ID=24.04\nVERSION_CODENAME=noble\n")
         source = script.read_text().replace("/etc/os-release", str(release))
         source = source.replace("/etc/apt/", str(self.root / "apt") + "/")
+        source = source.replace("/usr/local/cuda/bin/nvcc", str(self.root / "nvcc"))
         return subprocess.run(
             ["bash", "-eo", "pipefail", "-c", source], cwd=self.root,
             env=dict(os.environ, PATH=f"{self.root}:/usr/bin:/bin", LOG=str(self.log), **env),
@@ -92,3 +93,37 @@ class UbuntuRecipes(unittest.TestCase):
         result = self.run_recipe("docker")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("apt-get install --no-remove -y docker.io", self.log.read_text())
+
+    def test_existing_nvidia_stack_uses_matching_cudnn_without_docker_restart(self):
+        self.stub("nvidia-smi", "exit 0")
+        self.stub("nvidia-ctk", "exit 0")
+        self.stub("sudo", 'echo "$*" >> "$LOG"; if [ "$1" = docker ]; then echo enabled; fi')
+        self.stub("apt-cache", "echo '  Candidate: 9.10.0'")
+        for major in (12, 13):
+            self.log.write_text("")
+            self.stub("nvcc", f"echo 'Cuda compilation tools, release {major}.5, V{major}.5'")
+            result = self.run_recipe("nvidia")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            calls = self.log.read_text().splitlines()
+            self.assertEqual(calls[0], f"apt-get install -y --no-remove libcudnn9-cuda-{major}")
+            self.assertTrue(calls[1].startswith("docker info "))
+            self.assertEqual(len(calls), 2)
+
+    def test_failing_driver_stops_before_changing_packages(self):
+        self.stub("nvidia-smi", "exit 1")
+        result = self.run_recipe("nvidia")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("installed driver", result.stderr)
+        self.assertEqual(self.log.read_text(), "")
+
+    def test_nvidia_runtime_configured_when_missing_without_cudnn_source(self):
+        self.stub("nvidia-smi", "exit 0")
+        self.stub("nvcc", "echo 'release 12.0'")
+        self.stub("nvidia-ctk", "exit 0")
+        self.stub("apt-cache", "echo '  Candidate: (none)'")
+        result = self.run_recipe("nvidia")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Skipping libcudnn9-cuda-12", result.stderr)
+        self.assertEqual(self.log.read_text().splitlines()[1:], [
+            "nvidia-ctk runtime configure --runtime=docker", "systemctl restart docker",
+        ])

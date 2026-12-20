@@ -75,6 +75,14 @@ for the matching Compose plugin. It uses Docker's existing APT repository
 for CE or Ubuntu's `docker-compose-v2` for the distribution engine. Run
 Compose with `docker compose`. The Python module profile skips Compose on Ubuntu.
 
+Preview GPU setup with `./setup install nvidia --os ubuntu`. It requires
+a running local Docker engine, sudo, curl, GnuPG and `ubuntu-drivers-common`.
+It keeps a working driver, reuses CUDA when present, and installs the
+matching cuDNN 9 runtime if NVIDIA's CUDA APT feed provides it. Missing
+drivers use Ubuntu's recommendation and may need a reboot. The installer
+can register NVIDIA's container feed and restart Docker to enable the GPU
+runtime. It leaves Conda environments alone.
+
 ## Package-specific inputs
 
 Machine-specific recipes declare their inputs. For example:

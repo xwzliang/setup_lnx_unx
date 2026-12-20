@@ -36,12 +36,16 @@
       ],
       "script": "packages/nvidia/scripts/linux/nvidia_gpu_setup.sh",
       "interpreter": "bash",
-      "description": "nvidia gpu setup (script options accepted after --; inspect --help where supported)",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "description": "Set up NVIDIA drivers, CUDA and Docker GPU support on Ubuntu",
+      "effects": "Keeps working drivers and CUDA, installs missing components and matching cuDNN 9 when available. May add the NVIDIA Container Toolkit repository and restart Docker if its NVIDIA runtime is missing.",
       "requires": [
-        "curl",
-        "conda",
         "sudo",
+        "apt-get",
+        "apt-cache",
+        "ubuntu-drivers",
+        "curl",
+        "gpg",
+        "docker",
         "systemctl"
       ],
       "parameters": {}
@@ -87,5 +91,8 @@
       "ubuntu": "setup-gpu-fan",
       "debian": "setup-gpu-fan"
     }
-  }
+  },
+  "notes": [
+    "Requires a running local Docker engine and ubuntu-drivers-common. Uses the system CUDA toolkit and leaves Conda environments untouched. The matching cuDNN runtime requires NVIDIA’s CUDA APT repository. A newly installed driver may require a reboot."
+  ]
 }
