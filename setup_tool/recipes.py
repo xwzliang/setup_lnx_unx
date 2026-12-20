@@ -22,7 +22,7 @@ def validate_recipes(item, root):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) or not isinstance(recipe, dict):
             raise ValueError("recipe identifiers must be lowercase words separated by hyphens")
         required = {"action", "os", "script", "interpreter", "description", "effects", "requires", "parameters"}
-        if not required <= set(recipe) or set(recipe) - required - {"arguments", "bash_min_version"}:
+        if not required <= set(recipe) or set(recipe) - required - {"arguments", "bash_min_version", "requires_venv"}:
             raise ValueError(f"missing or unknown fields in recipe {name}")
         if recipe["action"] not in ACTIONS or recipe["interpreter"] not in INTERPRETERS:
             raise ValueError(f"invalid action/interpreter for {name}")
@@ -62,6 +62,8 @@ def validate_recipes(item, root):
                     or any(not isinstance(value, str) or not value or "\x00" in value
                            for value in args.get("prefix", []))):
                 raise ValueError(f"{name}: arguments requires minimum and usage, with an optional string prefix list")
+        if not isinstance(recipe.get("requires_venv", False), bool):
+            raise ValueError(f"{name}: requires_venv must be a boolean")
         if "bash_min_version" in recipe and (recipe["interpreter"] != "bash" or recipe["bash_min_version"] not in (3, 4, 5)):
             raise ValueError(f"{name}: invalid Bash version")
     for action, targets in defaults.items():
@@ -151,6 +153,8 @@ def preflight(operation, arguments, parameters, check_commands=True):
         raise SetupError(f"Recipe {name} requires arguments after --: {spec['usage']}")
     if not check_commands:
         return
+    if recipe.get("requires_venv"):
+        managers.require("pip")
     for executable in [script_command(recipe, arguments)[0], *recipe["requires"]]:
         if not shutil.which(executable):
             raise SetupError(f"Recipe {name} requires '{executable}'; it will not be installed automatically.")

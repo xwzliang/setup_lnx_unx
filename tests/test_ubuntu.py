@@ -4,8 +4,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from setup_tool import catalog
+from setup_tool import catalog, recipes
 
 
 class UbuntuRecipes(unittest.TestCase):
@@ -127,3 +128,13 @@ class UbuntuRecipes(unittest.TestCase):
         self.assertEqual(self.log.read_text().splitlines()[1:], [
             "nvidia-ctk runtime configure --runtime=docker", "systemctl restart docker",
         ])
+
+    def test_pip_workflows_check_the_cli_environment_before_launch(self):
+        for package, action, name in [("llm", "run", "llm-setup"),
+                                      ("zotero", "install", "zotero-install")]:
+            operation = recipes.select(self.items[package], action, "ubuntu", name)
+            with self.subTest(package=package), patch("sys.prefix", "/system"), \
+                    patch("sys.base_prefix", "/system"), patch("subprocess.run") as run:
+                with self.assertRaisesRegex(catalog.SetupError, "virtual environment"):
+                    recipes.preflight(operation, [], {})
+                run.assert_not_called()

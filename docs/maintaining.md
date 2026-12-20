@@ -54,6 +54,10 @@ have defaults. `run` and `remove` always require explicit selection. Defaults mu
 point to a recipe supporting the same action and OS. Multiple alternatives without
 a default are an error, never an invitation to run every recipe.
 
+Set `"requires_venv": true` on recipes that install Python packages with
+`"$SETUP_PYTHON" -m pip`. Preflight checks the CLI interpreter and pip before
+the script runs, using the same rules as native pip methods.
+
 Scripts must resolve inside their owning package directory or its matching
 `setup_<name>/` workflow directory. Interpreters are `bash` (with
 `-e -o pipefail`), `sh` (with `-e`), `python3` (the CLI interpreter), and `node`.

@@ -34,5 +34,5 @@ sudo wget 'https://github.com/jlegewie/zotfile/releases/download/v5.0.10/zotfile
 sudo wget 'https://github.com/willsALMANJ/Zutilo/releases/download/v3.2.1/zutilo.xpi'
 
 # Install zotero-cli: A simple command-line interface for the Zotero API.
-pip3 install zotero-cli
-zotcli configure
+"$SETUP_PYTHON" -m pip install zotero-cli
+"${SETUP_PYTHON%/*}/zotcli" configure

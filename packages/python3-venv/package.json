@@ -1,0 +1,13 @@
+{
+  "name": "python3-venv",
+  "description": "Virtual environment support for Ubuntu's default Python 3",
+  "install": {
+    "ubuntu": {
+      "manager": "apt",
+      "package": "python3-venv"
+    }
+  },
+  "notes": [
+    "Enables /usr/bin/python3 -m venv with pip. Create and activate an environment before running pip-based recipes."
+  ]
+}

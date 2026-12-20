@@ -35,12 +35,13 @@
       "script": "packages/zotero/scripts/apps/zotero_install.sh",
       "interpreter": "bash",
       "description": "zotero install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "effects": "Adds the Zotero APT repository, installs and starts Zotero, downloads add-ons and configures zotero-cli in the active Python virtual environment.",
       "requires": [
         "wget",
         "sudo"
       ],
-      "parameters": {}
+      "parameters": {},
+      "requires_venv": true
     },
     "zotero-setup": {
       "action": "configure",

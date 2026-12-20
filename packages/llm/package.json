@@ -20,11 +20,12 @@
       "script": "packages/llm/scripts/workflows/llm_setup.sh",
       "interpreter": "bash",
       "description": "llm setup",
-      "effects": "Runs this explicit multi-step workflow; inspect its source for package installs, downloads, and service changes.",
+      "effects": "Installs Ollama using its upstream installer and vLLM in the active Python virtual environment.",
       "requires": [
         "curl"
       ],
-      "parameters": {}
+      "parameters": {},
+      "requires_venv": true
     }
   }
 }

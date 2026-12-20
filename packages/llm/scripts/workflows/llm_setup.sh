@@ -1,4 +1,4 @@
 # Install Ollama
 curl -fsSL https://ollama.com/install.sh | sh
 
-pip install vllm
+"$SETUP_PYTHON" -m pip install vllm

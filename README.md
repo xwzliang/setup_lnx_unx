@@ -83,6 +83,13 @@ drivers use Ubuntu's recommendation and may need a reboot. The installer
 can register NVIDIA's container feed and restart Docker to enable the GPU
 runtime. It leaves Conda environments alone.
 
+Ubuntu 24.04 manages its system Python through APT. For pip packages, the
+LLM workflow and the Zotero installer, first enable virtual environments
+with `./setup install python3-venv --os ubuntu` (add `--apply` to install).
+Create an environment with `/usr/bin/python3 -m venv ~/.venvs/setup` and
+activate it with `source ~/.venvs/setup/bin/activate` before running
+`./setup`. The workstation package list includes `python3-venv`.
+
 ## Package-specific inputs
 
 Machine-specific recipes declare their inputs. For example:

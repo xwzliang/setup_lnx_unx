@@ -198,6 +198,7 @@ Package availability depends on the OS release and configured repositories.
 | [python3](../packages/python3/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Python interpreter |
 | [python3-lxml](../packages/python3-lxml/package.json) | ubuntu: apt, debian: apt | — | Python3 lxml |
 | [python3-pip](../packages/python3-pip/package.json) | ubuntu: apt, debian: apt | — | Python3 pip |
+| [python3-venv](../packages/python3-venv/package.json) | ubuntu: apt | — | Virtual environment support for Ubuntu's default Python 3 |
 | [qpdf](../packages/qpdf/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Tools for and transforming and inspecting PDF files |
 | [qutebrowser](../packages/qutebrowser/package.json) | ubuntu: apt | — | A keyboard-driven, vim-like browser based on PyQt5 and Qt |
 | [qwenvl](../packages/qwenvl/package.json) | — | 1 configure/workflow script(s) | Qwenvl |
