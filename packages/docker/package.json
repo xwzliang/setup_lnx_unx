@@ -9,10 +9,6 @@
         "--cask"
       ]
     },
-    "ubuntu": {
-      "manager": "apt",
-      "package": "docker.io"
-    },
     "debian": {
       "manager": "apt",
       "package": "docker.io"
@@ -41,13 +37,20 @@
         "debian"
       ],
       "note": "Migrated workflow; inspect prerequisites, pinned versions, paths, and side effects before applying."
+    },
+    {
+      "path": "packages/docker/scripts/linux/ubuntu_engine.sh",
+      "os": [
+        "ubuntu"
+      ],
+      "note": "Install Docker from Ubuntu when no packaged Docker engine is installed"
     }
   ],
   "aliases": [
     "docker.io"
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
+    "On Ubuntu the default keeps an installed Docker CE or docker.io engine. Choose docker-setup explicitly to configure Docker’s official repository and install CE."
   ],
   "recipes": {
     "docker-setup": {
@@ -64,11 +67,27 @@
         "sudo"
       ],
       "parameters": {}
+    },
+    "ubuntu-engine": {
+      "action": "install",
+      "os": [
+        "ubuntu"
+      ],
+      "script": "packages/docker/scripts/linux/ubuntu_engine.sh",
+      "interpreter": "bash",
+      "description": "Install Docker from Ubuntu when no packaged Docker engine is installed",
+      "effects": "Keeps docker-ce or docker.io if installed. Otherwise installs docker.io without removing packages.",
+      "requires": [
+        "apt-get",
+        "dpkg-query",
+        "sudo"
+      ],
+      "parameters": {}
     }
   },
   "defaults": {
     "install": {
-      "ubuntu": "docker-setup"
+      "ubuntu": "ubuntu-engine"
     }
   }
 }

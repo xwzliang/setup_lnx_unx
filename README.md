@@ -69,6 +69,12 @@ The workstation package list leaves Vagrant and hardware-specific Broadcom
 Wi-Fi drivers to individual installs. It omits archived Go dep in favor of
 Go's built-in modules. Installing zshdb requires Homebrew on Linux.
 
+On Ubuntu, `./setup install docker` preserves an installed Docker CE engine
+and otherwise uses Ubuntu's `docker.io`. Preview `./setup install docker-compose`
+for the matching Compose plugin. It uses Docker's existing APT repository
+for CE or Ubuntu's `docker-compose-v2` for the distribution engine. Run
+Compose with `docker compose`. The Python module profile skips Compose on Ubuntu.
+
 ## Package-specific inputs
 
 Machine-specific recipes declare their inputs. For example:

@@ -61,8 +61,8 @@ Package availability depends on the OS release and configured repositories.
 | [default-jre](../packages/default-jre/package.json) | ubuntu: apt | — | default Java Runtime Environment (JRE) |
 | [directories](../packages/directories/package.json) | — | 1 configure/workflow script(s) | Directories |
 | [djvulibre-bin](../packages/djvulibre-bin/package.json) | ubuntu: apt | — | djvulibre including ddjvu |
-| [docker](../packages/docker/package.json) | macos: brew, ubuntu: apt, debian: apt; 1 install script(s) | — | Container engine and desktop tools |
-| [docker-compose](../packages/docker-compose/package.json) | ubuntu: pip, debian: pip, macos: pip | — | Define and run multi-container applications with Docker |
+| [docker](../packages/docker/package.json) | macos: brew, debian: apt; 2 install script(s) | — | Container engine and desktop tools |
+| [docker-compose](../packages/docker-compose/package.json) | debian: pip, macos: pip; 1 install script(s) | — | Define and run multi-container applications with Docker |
 | [dos2unix](../packages/dos2unix/package.json) | ubuntu: apt, debian: apt | — | DOS/MAC to UNIX text file format converter; convert Windows/DOS-style line endings (CR+LF) |
 | [dotenv](../packages/dotenv/package.json) | ubuntu: npm, debian: npm, macos: npm | — | Dotenv is a zero-dependency module that loads environment variables from a .env file into process.env |
 | [dotfiles](../packages/dotfiles/package.json) | — | 1 configure/workflow script(s) | Dotfiles |

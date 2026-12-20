@@ -2,10 +2,6 @@
   "name": "docker-compose",
   "description": "Define and run multi-container applications with Docker",
   "install": {
-    "ubuntu": {
-      "manager": "pip",
-      "package": "docker-compose"
-    },
     "debian": {
       "manager": "pip",
       "package": "docker-compose"
@@ -24,9 +20,39 @@
         "macos"
       ],
       "note": "Original package list; do not run the entire list to install this package."
+    },
+    {
+      "path": "packages/docker-compose/scripts/ubuntu_compose.sh",
+      "os": [
+        "ubuntu"
+      ],
+      "note": "Install the Compose plugin for the installed Docker engine"
     }
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
-  ]
+    "On Ubuntu use docker compose. Docker CE requires the Docker APT source for docker-compose-plugin."
+  ],
+  "recipes": {
+    "ubuntu-compose": {
+      "action": "install",
+      "os": [
+        "ubuntu"
+      ],
+      "script": "packages/docker-compose/scripts/ubuntu_compose.sh",
+      "interpreter": "bash",
+      "description": "Install the Compose plugin for the installed Docker engine",
+      "effects": "Keeps working Docker Compose. Installs docker-compose-plugin for Docker CE or docker-compose-v2 from Ubuntu.",
+      "requires": [
+        "apt-get",
+        "dpkg-query",
+        "sudo"
+      ],
+      "parameters": {}
+    }
+  },
+  "defaults": {
+    "install": {
+      "ubuntu": "ubuntu-compose"
+    }
+  }
 }

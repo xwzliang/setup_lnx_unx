@@ -71,3 +71,24 @@ class UbuntuRecipes(unittest.TestCase):
                 self.assertEqual("https://apt.releases.hashicorp.com noble main" in calls,
                                  candidate == "(none)")
                 self.assertTrue(calls.endswith("apt-get install --no-remove -y vagrant\n"))
+
+    def test_installed_docker_ce_and_compose_are_preserved(self):
+        self.stub("dpkg-query", 'echo "install ok installed"')
+        self.stub("docker", 'test "$*" = "compose version"')
+        for package in ("docker", "docker-compose"):
+            result = self.run_recipe(package)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.log.read_text(), "")
+
+    def test_docker_uses_matching_packages_without_removals(self):
+        self.stub("docker", "exit 1")
+        for status, expected in [("install ok installed", "docker-compose-plugin"),
+                                 ("deinstall ok config-files", "docker-compose-v2")]:
+            self.stub("dpkg-query", f'echo "{status}"')
+            self.log.write_text("")
+            result = self.run_recipe("docker-compose")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.log.read_text(), f"apt-get install --no-remove -y {expected}\n")
+        result = self.run_recipe("docker")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apt-get install --no-remove -y docker.io", self.log.read_text())
