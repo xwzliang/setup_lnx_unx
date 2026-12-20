@@ -191,7 +191,7 @@ class UbuntuRecipes(unittest.TestCase):
                 self.assertNotIn("unexpected-extraction", calls)
                 self.assertFalse(list((self.root / ".local/opt").iterdir()))
 
-    def test_emacs27_reuses_private_build_and_preserves_other_commands(self):
+    def test_emacs27_reuses_private_build_with_standard_command_names(self):
         private = self.root / ".local/opt/emacs-27.2/bin"
         private.mkdir(parents=True)
         bindir = self.root / ".local/bin"
@@ -199,22 +199,25 @@ class UbuntuRecipes(unittest.TestCase):
         for name in ("emacs", "emacsclient"):
             (private / name).write_text("#!/bin/sh\nexit 0\n")
             (private / name).chmod(0o755)
-            (bindir / name).write_text("existing")
         for _ in range(2):
             result = self.run_emacs27("24.04")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(self.log.read_text(), "")
+            self.assertEqual(set(bindir.iterdir()), {bindir / "emacs", bindir / "emacsclient"})
             for name in ("emacs", "emacsclient"):
-                self.assertEqual((bindir / (name + "27")).resolve(), private / name)
-                self.assertEqual((bindir / name).read_text(), "existing")
+                command = shutil.which(name, path=f"{bindir}:/usr/bin")
+                self.assertEqual(command, str(bindir / name))
+                self.assertEqual(Path(command).resolve(), private / name)
+                self.assertIn(command, result.stdout)
 
     def test_emacs27_rejects_unknown_release_and_conflicting_command(self):
         bindir = self.root / ".local/bin"
         bindir.mkdir(parents=True)
-        (bindir / "emacs27").write_text("keep")
+        (bindir / "emacsclient").write_text("keep")
         for version, message in [("unknown", "Ubuntu release"), ("24.04", "Refusing")]:
             result = self.run_emacs27(version)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(message, result.stderr)
             self.assertEqual(self.log.read_text(), "")
-            self.assertEqual((bindir / "emacs27").read_text(), "keep")
+            self.assertEqual((bindir / "emacsclient").read_text(), "keep")
+            self.assertFalse((bindir / "emacs").is_symlink())

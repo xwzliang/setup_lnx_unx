@@ -57,7 +57,7 @@
     }
   ],
   "notes": [
-    "Ubuntu defaults to Snap. Select emacs-apt-install for Ubuntu's emacs-gtk or emacs-27-install for Emacs 27. The source build uses ~/.local/bin/emacs27 and emacsclient27 and leaves the default emacs command unchanged."
+    "Ubuntu defaults to Snap. Select emacs-apt-install for Ubuntu's emacs-gtk or emacs-27-install for Emacs 27. The source build provides ~/.local/bin/emacs and ~/.local/bin/emacsclient. Put ~/.local/bin before system directories on PATH to use this build by default."
   ],
   "recipes": {
     "emacs-27-install": {
@@ -68,7 +68,7 @@
       "script": "packages/emacs/scripts/apps/emacs_27_install.sh",
       "interpreter": "bash",
       "description": "Install graphical Emacs 27 for the running Ubuntu release",
-      "effects": "Uses the original PPA before 22.04 and checks APT through 22.04. On newer releases or without an APT candidate, installs build dependencies and builds GNU Emacs 27.2 under ~/.local/opt with versioned commands in ~/.local/bin.",
+      "effects": "Uses the original PPA before 22.04 and checks APT through 22.04. On newer releases or without an APT candidate, installs build dependencies and builds GNU Emacs 27.2 under ~/.local/opt and links emacs and emacsclient in ~/.local/bin. Stops if either local command conflicts.",
       "requires": [
         "sudo",
         "dpkg",

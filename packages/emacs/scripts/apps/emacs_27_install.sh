@@ -22,7 +22,7 @@ fi
 prefix="$HOME/.local/opt/emacs-27.2"
 bindir="$HOME/.local/bin"
 for name in emacs emacsclient; do
-    link="$bindir/${name}27"
+    link="$bindir/$name"
     if [[ -e "$link" || -L "$link" ]] && [[ $(readlink "$link") != "$prefix/bin/$name" ]]; then
         echo "Refusing to replace $link" >&2
         exit 1
@@ -57,9 +57,9 @@ fi
 "$prefix/bin/emacs" -Q --batch --eval '(unless (equal emacs-version "27.2") (kill-emacs 1))'
 mkdir -p "$bindir"
 for name in emacs emacsclient; do
-    link="$bindir/${name}27"
+    link="$bindir/$name"
     if [[ ! -L "$link" ]]; then
         ln -s "$prefix/bin/$name" "$link"
     fi
 done
-echo "Installed Emacs 27.2 as $bindir/emacs27 and $bindir/emacsclient27"
+echo "Installed Emacs 27.2 as $bindir/emacs and $bindir/emacsclient"

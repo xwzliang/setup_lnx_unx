@@ -206,9 +206,11 @@ Append `--apply` to install. The recipe reads `VERSION_ID` from
 
 The source path installs build dependencies with APT and compiles with GTK 3
 and GnuTLS as your user. It installs under `~/.local/opt/emacs-27.2` and adds
-`emacs27` and `emacsclient27` in `~/.local/bin`. Put that directory first on
-`PATH` to use them. The unversioned `emacs` and `emacsclient` commands stay
-unchanged. A repeat run reuses the build. APT does not update this copy.
+`emacs` and `emacsclient` in `~/.local/bin`. Put that directory before
+`/usr/bin` on `PATH` to use Emacs 27 by default. The installer leaves system
+packages in place and stops if either local command points elsewhere.
+Rerunning the recipe reuses the build and adds the standard command names
+to an earlier installation. APT does not update this copy.
 Emacs 27 warns that a [GTK issue](https://gitlab.gnome.org/GNOME/gtk/issues/221)
 can crash a daemon if its X11 display disconnects unexpectedly.
 
