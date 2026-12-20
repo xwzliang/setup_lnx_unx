@@ -53,14 +53,14 @@ uses the host's Ubuntu release. Review the effects before adding `--apply`.
 ./setup install slock --os ubuntu
 ./setup install latex --recipe latex-chinese-xelatex-install --os ubuntu
 ./setup install emacs --recipe emacs-apt-install --os ubuntu
+./setup install emacs --recipe emacs-27-install --os ubuntu
 ./setup install vagrant --os ubuntu
 ./setup install azure-functions-core-tools --os ubuntu
 ```
 
 Ubuntu provides `slock` in `suckless-tools` and WenQuanYi Zen Hei in
-`fonts-wqy-zenhei`. The Emacs APT alternative now uses the archive's
-`emacs-gtk` in place of the Emacs 27 PPA. The default remains Snap.
-Existing Emacs installations are left in place.
+`fonts-wqy-zenhei`. Emacs defaults to Snap. Choose `emacs-apt-install` for
+Ubuntu's `emacs-gtk` or [`emacs-27-install`](#emacs-27-on-ubuntu) for version 27.
 
 Vagrant can add [HashiCorp's APT repository](https://developer.hashicorp.com/vagrant/install)
 when APT has no candidate. Azure Functions uses Microsoft's release-specific
@@ -189,6 +189,28 @@ Tests cover every recipe's preview, syntax, migration coverage, parameter and OS
 checks, ordered execution using temporary fixtures, and configuration preservation.
 No real installer, download, or service-changing workflow is run by these checks.
 After a manifest edit, regenerate the index with `./setup docs > docs/packages.md`.
+
+### Emacs 27 on Ubuntu
+
+Preview with `./setup install emacs --recipe emacs-27-install --os ubuntu`.
+Append `--apply` to install. The recipe reads `VERSION_ID` from
+`/etc/os-release` and requires sudo, APT and network access for a fresh install.
+
+- **Newer than 22.04** builds [GNU Emacs 27.2](https://ftp.gnu.org/gnu/emacs/)
+  from a checksum-verified source archive without adding a PPA.
+- **22.04** uses an existing APT candidate for `emacs27` or falls back to the
+  same build. The [Jammy PPA](https://ppa.launchpadcontent.net/kelleyk/emacs/ubuntu/dists/jammy/main/binary-amd64/)
+  only publishes Emacs 28.
+- **Older than 22.04** uses `add-apt-repository` from `software-properties-common`
+  to enable `ppa:kelleyk/emacs` and checks for `emacs27` before falling back.
+
+The source path installs build dependencies with APT and compiles with GTK 3
+and GnuTLS as your user. It installs under `~/.local/opt/emacs-27.2` and adds
+`emacs27` and `emacsclient27` in `~/.local/bin`. Put that directory first on
+`PATH` to use them. The unversioned `emacs` and `emacsclient` commands stay
+unchanged. A repeat run reuses the build. APT does not update this copy.
+Emacs 27 warns that a [GTK issue](https://gitlab.gnome.org/GNOME/gtk/issues/221)
+can crash a daemon if its X11 display disconnects unexpectedly.
 
 ### Emacs knowledge collection
 

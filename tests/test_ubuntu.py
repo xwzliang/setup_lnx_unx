@@ -1,6 +1,7 @@
 """Exercise Ubuntu installers with fixture commands and no package downloads."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -31,12 +32,12 @@ class UbuntuRecipes(unittest.TestCase):
         path.write_text("#!/bin/sh\n" + body + "\n")
         path.chmod(0o755)
 
-    def run_recipe(self, package, recipe=None, **env):
+    def run_recipe(self, package, recipe=None, *, version="24.04", **env):
         item = self.items[package]
         recipe = recipe or item["defaults"]["install"]["ubuntu"]
         script = catalog.ROOT / item["recipes"][recipe]["script"]
         release = self.root / "os-release"
-        release.write_text("VERSION_ID=24.04\nVERSION_CODENAME=noble\n")
+        release.write_text(f"VERSION_ID={version}\nVERSION_CODENAME=noble\n")
         source = script.read_text().replace("/etc/os-release", str(release))
         source = source.replace("/etc/apt/", str(self.root / "apt") + "/")
         source = source.replace("/usr/local/cuda/bin/nvcc", str(self.root / "nvcc"))
@@ -154,3 +155,66 @@ class UbuntuRecipes(unittest.TestCase):
         self.assertNotIn("libdb4.8", calls)
         self.assertIn(f"-DCMAKE_INSTALL_PREFIX={self.root}/.local", calls)
         self.assertNotIn("add-apt-repository", calls)
+
+    def run_emacs27(self, version, candidate="(none)"):
+        dpkg = shutil.which("dpkg")
+        if not dpkg:
+            self.skipTest("Ubuntu version comparison requires dpkg")
+        self.stub("dpkg", f'exec "{dpkg}" "$@"')
+        self.stub("apt-cache", f'echo "$*" >> "$LOG"; echo "  Candidate: {candidate}"')
+        self.log.write_text("")
+        return self.run_recipe("emacs", "emacs-27-install", version=version, HOME=str(self.root))
+
+    def test_emacs27_uses_apt_through_jammy_when_available(self):
+        for version in ("20.04", "22.04"):
+            with self.subTest(version=version):
+                result = self.run_emacs27(version, candidate="27.1")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                calls = self.log.read_text()
+                self.assertEqual("ppa:kelleyk/emacs" in calls, version == "20.04")
+                self.assertIn("apt-get install --no-remove -y emacs27", calls)
+                self.assertNotIn("ftp.gnu.org", calls)
+
+    def test_emacs27_source_selection_and_checksum_failure(self):
+        # The fake download is deliberately invalid. No compilation should start.
+        self.stub("curl", 'echo "$*" >> "$LOG"; echo invalid > emacs-27.2.tar.xz')
+        self.stub("tar", 'echo unexpected-extraction >> "$LOG"; exit 1')
+        for version in ("22.04", "22.10", "24.04", "26.04"):
+            with self.subTest(version=version):
+                candidate = "(none)" if version == "22.04" else "27.1"
+                result = self.run_emacs27(version, candidate)
+                self.assertNotEqual(result.returncode, 0)
+                calls = self.log.read_text()
+                self.assertNotIn("ppa:", calls)
+                self.assertEqual("policy emacs27" in calls, version == "22.04")
+                self.assertIn("https://ftp.gnu.org/gnu/emacs/emacs-27.2.tar.xz", calls)
+                self.assertNotIn("unexpected-extraction", calls)
+                self.assertFalse(list((self.root / ".local/opt").iterdir()))
+
+    def test_emacs27_reuses_private_build_and_preserves_other_commands(self):
+        private = self.root / ".local/opt/emacs-27.2/bin"
+        private.mkdir(parents=True)
+        bindir = self.root / ".local/bin"
+        bindir.mkdir()
+        for name in ("emacs", "emacsclient"):
+            (private / name).write_text("#!/bin/sh\nexit 0\n")
+            (private / name).chmod(0o755)
+            (bindir / name).write_text("existing")
+        for _ in range(2):
+            result = self.run_emacs27("24.04")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.log.read_text(), "")
+            for name in ("emacs", "emacsclient"):
+                self.assertEqual((bindir / (name + "27")).resolve(), private / name)
+                self.assertEqual((bindir / name).read_text(), "existing")
+
+    def test_emacs27_rejects_unknown_release_and_conflicting_command(self):
+        bindir = self.root / ".local/bin"
+        bindir.mkdir(parents=True)
+        (bindir / "emacs27").write_text("keep")
+        for version, message in [("unknown", "Ubuntu release"), ("24.04", "Refusing")]:
+            result = self.run_emacs27(version)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(message, result.stderr)
+            self.assertEqual(self.log.read_text(), "")
+            self.assertEqual((bindir / "emacs27").read_text(), "keep")

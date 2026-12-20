@@ -70,7 +70,7 @@ Package availability depends on the OS release and configured repositories.
 | [dropbox](../packages/dropbox/package.json) | 1 install script(s) | 1 configure/workflow script(s) | Dropbox |
 | [easytier](../packages/easytier/package.json) | 1 install script(s) | 1 configure/workflow script(s) | Install an EasyTier home gateway and configure its WireGuard portal |
 | [elinks](../packages/elinks/package.json) | ubuntu: apt, macos: brew | — | Full-Featured Text web Browser, advanced and well-established feature-rich text mode web browser |
-| [emacs](../packages/emacs/package.json) | ubuntu: snap; 3 install script(s) | 1 configure/workflow script(s) | Extensible text editor |
+| [emacs](../packages/emacs/package.json) | ubuntu: snap; 4 install script(s) | 1 configure/workflow script(s) | Extensible text editor |
 | [entr](../packages/entr/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Run arbitrary commands when files change |
 | [eslint](../packages/eslint/package.json) | ubuntu: npm, debian: npm, macos: npm | — | ESLint is a tool for identifying and reporting on patterns found in ECMAScript/JavaScript code |
 | [etcher](../packages/etcher/package.json) | 1 install script(s) | — | Etcher |

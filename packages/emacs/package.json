@@ -26,6 +26,13 @@
       "note": "Ubuntu archive alternative to the default Snap."
     },
     {
+      "path": "packages/emacs/scripts/apps/emacs_27_install.sh",
+      "os": [
+        "ubuntu"
+      ],
+      "note": "Version-specific Emacs 27 installer for Ubuntu."
+    },
+    {
       "path": "packages/emacs/scripts/apps/emacs_mac_install.sh",
       "os": [
         "macos"
@@ -50,9 +57,26 @@
     }
   ],
   "notes": [
-    "The emacs-apt-install recipe replaces emacs-27-install. It leaves any existing Emacs 27 PPA and packages untouched."
+    "Ubuntu defaults to Snap. Select emacs-apt-install for Ubuntu's emacs-gtk or emacs-27-install for Emacs 27. The source build uses ~/.local/bin/emacs27 and emacsclient27 and leaves the default emacs command unchanged."
   ],
   "recipes": {
+    "emacs-27-install": {
+      "action": "install",
+      "os": [
+        "ubuntu"
+      ],
+      "script": "packages/emacs/scripts/apps/emacs_27_install.sh",
+      "interpreter": "bash",
+      "description": "Install graphical Emacs 27 for the running Ubuntu release",
+      "effects": "Uses the original PPA before 22.04 and checks APT through 22.04. On newer releases or without an APT candidate, installs build dependencies and builds GNU Emacs 27.2 under ~/.local/opt with versioned commands in ~/.local/bin.",
+      "requires": [
+        "sudo",
+        "dpkg",
+        "apt-get",
+        "apt-cache"
+      ],
+      "parameters": {}
+    },
     "emacs-apt-install": {
       "action": "install",
       "os": [
