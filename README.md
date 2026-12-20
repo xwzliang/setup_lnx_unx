@@ -90,6 +90,12 @@ Create an environment with `/usr/bin/python3 -m venv ~/.venvs/setup` and
 activate it with `source ~/.venvs/setup/bin/activate` before running
 `./setup`. The workstation package list includes `python3-venv`.
 
+Preview the [Bitcoin Core source build](https://github.com/bitcoin/bitcoin/blob/master/doc/build-unix.md)
+with `./setup install bitcoin --os ubuntu`. It uses Git and sudo to fetch a
+stable release and install Ubuntu build dependencies, including Qt 6.
+The build runs as your user, installs under `~/.local`, and stops if its
+versioned source directory already exists under `~/Downloads/bin`.
+
 ## Package-specific inputs
 
 Machine-specific recipes declare their inputs. For example:

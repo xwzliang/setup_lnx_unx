@@ -138,3 +138,19 @@ class UbuntuRecipes(unittest.TestCase):
                 with self.assertRaisesRegex(catalog.SetupError, "virtual environment"):
                     recipes.preflight(operation, [], {})
                 run.assert_not_called()
+
+    def test_bitcoin_uses_stable_tag_and_noble_build_dependencies(self):
+        self.stub("git", """if [ "$1" = ls-remote ]; then
+            printf '%s\\n' 'hash refs/tags/v32.0rc1' 'hash refs/tags/v31.1' 'hash refs/tags/v31.0'
+        else
+            echo "$*" >> "$LOG"
+        fi""")
+        self.stub("cmake", 'echo "cmake $*" >> "$LOG"')
+        result = self.run_recipe("bitcoin", HOME=str(self.root))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.log.read_text()
+        self.assertIn("--branch v31.1 ", calls)
+        self.assertIn("qt6-base-dev", calls)
+        self.assertNotIn("libdb4.8", calls)
+        self.assertIn(f"-DCMAKE_INSTALL_PREFIX={self.root}/.local", calls)
+        self.assertNotIn("add-apt-repository", calls)

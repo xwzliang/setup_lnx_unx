@@ -1,37 +1,28 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-add-apt-repository ppa:bitcoin/bitcoin -y
-apt-get update
-apps_to_install=(
-	build-essential libtool autotools-dev automake pkg-config bsdmainutils	# Bitcoin Core Build Required
-	libssl-dev libevent-dev libboost-system-dev libboost-filesystem-dev libboost-chrono-dev libboost-program-options-dev libboost-test-dev libboost-thread-dev libminiupnpc-dev libzmq3-dev	# Bitcoin Core dependencies
-	libqt5gui5 libqt5core5a libqt5dbus5 qttools5-dev qttools5-dev-tools libprotobuf-dev protobuf-compiler libqrencode-dev	# Bitcoin Core qt5
-	libdb4.8-dev libdb4.8++-dev		# libdb_cxx via ppa: required by Bitcoin Core build
-)
-
-for app in "${apps_to_install[@]}"; do
-	PKG_OK=$(dpkg-query -W --showformat='${Status}\n' $app | grep "install ok installed")
-	if [ "" == "$PKG_OK" ]; then
-		echo -e "${app} not installed, will install it\n"
-		apt install -y ${app}
-	else
-		echo -e "${app} already installed, will skip it"
-	fi
-done
-
-download_bin_dir=$HOME/Downloads/bin
-mkdir -p $download_bin_dir
-cd $download_bin_dir
-
-if [ ! -d bitcoin ]; then
-	proxychains git clone "https://github.com/bitcoin/bitcoin.git"
-	cd bitcoin
-	git checkout `git tag --sort=taggerdate | grep -v rc | grep -v test | tail -1`
-else
-	cd bitcoin
+repo=https://github.com/bitcoin/bitcoin.git
+# Pick a stable release, excluding release candidates and development branches.
+tag=$(git ls-remote --refs --tags --sort=-version:refname "$repo" |
+    awk -F/ '$3 ~ /^v[0-9]+\.[0-9]+(\.[0-9]+)?$/ && !found {print $3; found=1}')
+if [[ -z "$tag" ]]; then
+    echo 'Could not find a stable Bitcoin Core release.' >&2
+    exit 1
 fi
 
-./autogen.sh
-./configure
-make
-make install
+# Keep old source trees, builds and local edits untouched.
+src="$HOME/Downloads/bin/bitcoin-$tag"
+if [[ -e "$src" ]]; then
+    echo "Source directory already exists: $src. Move it aside before rebuilding." >&2
+    exit 1
+fi
+git clone --depth 1 --branch "$tag" "$repo" "$src"
+
+sudo apt-get install -y --no-remove build-essential cmake python3 libboost-dev \
+    libevent-dev libsqlite3-dev libcapnp-dev capnproto libzmq3-dev pkgconf \
+    qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-tools-dev-tools libgl-dev \
+    qt6-wayland libqrencode-dev
+
+cmake -S "$src" -B "$src/build" -DBUILD_GUI=ON -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build "$src/build"
+cmake --install "$src/build"

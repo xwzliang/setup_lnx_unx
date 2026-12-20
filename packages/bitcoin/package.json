@@ -8,7 +8,7 @@
       "os": [
         "ubuntu"
       ],
-      "note": "Migrated workflow; inspect prerequisites, pinned versions, paths, and side effects before applying."
+      "note": "Ubuntu 24.04 source build with Qt 6 and SQLite."
     }
   ],
   "recipes": {
@@ -19,10 +19,12 @@
       ],
       "script": "packages/bitcoin/scripts/apps/bitcoin_install.sh",
       "interpreter": "bash",
-      "description": "bitcoin install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "description": "Build Bitcoin Core with the Qt 6 GUI on Ubuntu 24.04",
+      "effects": "Clones the latest stable release into ~/Downloads/bin/bitcoin-<tag>, installs build dependencies with APT and builds with CMake into ~/.local. Stops if that source directory exists.",
       "requires": [
-        "make"
+        "git",
+        "sudo",
+        "apt-get"
       ],
       "parameters": {}
     }
