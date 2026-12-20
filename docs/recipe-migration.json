@@ -8,7 +8,7 @@
   "legacy/install_and_setup_apps/browsh_vim_mode_install.sh": "packages/browsh/scripts/apps/browsh_vim_mode_install.sh",
   "legacy/install_and_setup_apps/dropbox_install.sh": "packages/dropbox/scripts/apps/dropbox_install.sh",
   "legacy/install_and_setup_apps/dropboxd_setup.sh": "packages/dropbox/scripts/apps/dropboxd_setup.sh",
-  "legacy/install_and_setup_apps/emacs_27_install.sh": "packages/emacs/scripts/apps/emacs_27_install.sh",
+  "legacy/install_and_setup_apps/emacs_27_install.sh": "packages/emacs/scripts/apps/emacs_apt_install.sh",
   "legacy/install_and_setup_apps/emacs_mac_install.sh": "packages/emacs/scripts/apps/emacs_mac_install.sh",
   "legacy/install_and_setup_apps/etcher_install.sh": "packages/etcher/scripts/apps/etcher_install.sh",
   "legacy/install_and_setup_apps/feh_install.sh": "packages/feh/scripts/apps/feh_install.sh",

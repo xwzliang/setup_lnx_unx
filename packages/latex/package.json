@@ -27,9 +27,10 @@
       "script": "packages/latex/scripts/apps/latex_chinese_xelatex_install.sh",
       "interpreter": "bash",
       "description": "latex chinese xelatex install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "effects": "Installs XeTeX, Chinese language support and the WenQuanYi Zen Hei font with APT.",
       "requires": [
-        "sudo"
+        "sudo",
+        "apt-get"
       ],
       "parameters": {}
     },
@@ -41,8 +42,11 @@
       "script": "packages/latex/scripts/apps/linux_latex_install.sh",
       "interpreter": "bash",
       "description": "linux latex install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
-      "requires": [],
+      "effects": "Installs the base and extra LaTeX packages, recommended fonts, Italian language support and XeTeX.",
+      "requires": [
+        "sudo",
+        "apt-get"
+      ],
       "parameters": {}
     }
   }

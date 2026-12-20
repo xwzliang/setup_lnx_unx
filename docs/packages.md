@@ -99,7 +99,7 @@ Package availability depends on the OS release and configured repositories.
 | [gnu-sed](../packages/gnu-sed/package.json) | macos: brew | — | Gnu sed |
 | [gnu-tar](../packages/gnu-tar/package.json) | macos: brew | — | Gnu tar |
 | [go](../packages/go/package.json) | macos: brew, ubuntu: snap | — | An open source programming language that makes it easy to build simple, reliable, and efficient software |
-| [go-dep](../packages/go-dep/package.json) | ubuntu: apt | — | Go dependency management tool |
+| [go-dep](../packages/go-dep/package.json) | — | — | Go dependency management tool |
 | [google-chrome](../packages/google-chrome/package.json) | macos: brew; 2 install script(s) | — | Google Chrome browser |
 | [gpick](../packages/gpick/package.json) | — | — | advanced GTK+ color picker |
 | [graphviz](../packages/graphviz/package.json) | ubuntu: apt, macos: brew, debian: apt | — | open source graph visualization software. Graph visualization is a way of representing structural information as diagrams of abstract graphs and networks |
@@ -238,7 +238,7 @@ Package availability depends on the OS release and configured repositories.
 | [typescript](../packages/typescript/package.json) | ubuntu: npm, debian: npm, macos: npm | — | TypeScript is a language for application-scale JavaScript |
 | [typescript-language-server](../packages/typescript-language-server/package.json) | ubuntu: npm, debian: npm, macos: npm | — | TypeScript & JavaScript Language Server |
 | [v2ray](../packages/v2ray/package.json) | 2 install script(s) | 2 configure/workflow script(s) | V2ray |
-| [vagrant](../packages/vagrant/package.json) | ubuntu: apt, debian: apt | — | A tool for building and managing virtual machine environments in a single workflow |
+| [vagrant](../packages/vagrant/package.json) | debian: apt; 1 install script(s) | — | A tool for building and managing virtual machine environments in a single workflow |
 | [valgrind](../packages/valgrind/package.json) | ubuntu: apt, debian: apt | — | A tool for finding memory access errors to heap memory in C and C++ programs |
 | [vim](../packages/vim/package.json) | ubuntu: apt, macos: brew, debian: apt | ubuntu, debian, macos; 1 configure/workflow script(s) | Terminal text editor |
 | [virtualbox](../packages/virtualbox/package.json) | ubuntu: apt | — | A general-purpose full virtualizer |
@@ -263,4 +263,4 @@ Package availability depends on the OS release and configured repositories.
 | [zathura](../packages/zathura/package.json) | ubuntu: apt, macos: brew, debian: apt | — | a plugin-based, highly customizable document viewer with vi-styled keybindings |
 | [zotero](../packages/zotero/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Zotero |
 | [zsh](../packages/zsh/package.json) | ubuntu: apt, macos: brew, debian: apt | 2 configure/workflow script(s) | Zsh is a shell designed for interactive use, although it is also a powerful scripting language |
-| [zshdb](../packages/zshdb/package.json) | ubuntu: apt; 1 install script(s) | — | Zshdb |
+| [zshdb](../packages/zshdb/package.json) | ubuntu: brew; 1 install script(s) | — | Zshdb |

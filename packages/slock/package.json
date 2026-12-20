@@ -4,7 +4,7 @@
   "install": {
     "ubuntu": {
       "manager": "apt",
-      "package": "slock"
+      "package": "suckless-tools"
     },
     "debian": {
       "manager": "apt",
@@ -21,6 +21,6 @@
     }
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
+    "Ubuntu supplies slock in suckless-tools, along with dmenu and other X11 utilities."
   ]
 }

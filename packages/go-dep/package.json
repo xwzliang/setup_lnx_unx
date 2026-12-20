@@ -1,12 +1,7 @@
 {
   "name": "go-dep",
   "description": "Go dependency management tool",
-  "install": {
-    "ubuntu": {
-      "manager": "apt",
-      "package": "go-dep"
-    }
-  },
+  "install": {},
   "references": [
     {
       "path": "packages/workstation/scripts/install/system_packages_install.sh",
@@ -17,6 +12,6 @@
     }
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
+    "Upstream archived dep in favor of Go modules. Ubuntu 24.04 has no go-dep package. Use ./setup install go --os ubuntu for Go with module support."
   ]
 }

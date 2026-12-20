@@ -17,6 +17,6 @@
     }
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
+    "Only for supported Broadcom Wi-Fi adapters. On Noble the broadcom-sta-dkms dependency may conflict with DKMS from the NVIDIA CUDA repository."
   ]
 }

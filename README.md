@@ -44,6 +44,31 @@ default require a recipe choice. Missing phases are skipped, so a configuration-
 package such as `keyboard` can use `setup` too. Workflows and removal are always
 separate, explicitly selected operations.
 
+## Ubuntu 24.04 (Noble)
+
+These previews cover packages whose names or sources changed. Each installer
+uses the host's Ubuntu release. Review the effects before adding `--apply`.
+
+```sh
+./setup install slock --os ubuntu
+./setup install latex --recipe latex-chinese-xelatex-install --os ubuntu
+./setup install emacs --recipe emacs-apt-install --os ubuntu
+./setup install vagrant --os ubuntu
+./setup install azure-functions-core-tools --os ubuntu
+```
+
+Ubuntu provides `slock` in `suckless-tools` and WenQuanYi Zen Hei in
+`fonts-wqy-zenhei`. The Emacs APT alternative now uses the archive's
+`emacs-gtk` in place of the Emacs 27 PPA. The default remains Snap.
+Existing Emacs installations are left in place.
+
+Vagrant can add [HashiCorp's APT repository](https://developer.hashicorp.com/vagrant/install)
+when APT has no candidate. Azure Functions uses Microsoft's release-specific
+feed and Core Tools 4 on amd64. Both need sudo and network access.
+The workstation package list leaves Vagrant and hardware-specific Broadcom
+Wi-Fi drivers to individual installs. It omits archived Go dep in favor of
+Go's built-in modules. Installing zshdb requires Homebrew on Linux.
+
 ## Package-specific inputs
 
 Machine-specific recipes declare their inputs. For example:

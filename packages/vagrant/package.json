@@ -2,10 +2,6 @@
   "name": "vagrant",
   "description": "A tool for building and managing virtual machine environments in a single workflow",
   "install": {
-    "ubuntu": {
-      "manager": "apt",
-      "package": "vagrant"
-    },
     "debian": {
       "manager": "apt",
       "package": "vagrant"
@@ -18,9 +14,42 @@
         "ubuntu"
       ],
       "note": "Original package list; do not run the entire list to install this package."
+    },
+    {
+      "path": "packages/vagrant/scripts/install.sh",
+      "os": [
+        "ubuntu"
+      ],
+      "note": "Install Vagrant on Ubuntu"
     }
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
-  ]
+    "On Ubuntu 24.04 Vagrant requires the HashiCorp APT repository. The workstation profile does not add third-party repositories for Vagrant."
+  ],
+  "recipes": {
+    "hashicorp-apt": {
+      "action": "install",
+      "os": [
+        "ubuntu"
+      ],
+      "script": "packages/vagrant/scripts/install.sh",
+      "interpreter": "bash",
+      "description": "Install Vagrant on Ubuntu",
+      "effects": "Uses an available APT package or adds the signed HashiCorp repository for this Ubuntu release, updates APT and installs Vagrant.",
+      "requires": [
+        "sudo",
+        "apt-get",
+        "apt-cache",
+        "curl",
+        "dpkg",
+        "gpg"
+      ],
+      "parameters": {}
+    }
+  },
+  "defaults": {
+    "install": {
+      "ubuntu": "hashicorp-apt"
+    }
+  }
 }

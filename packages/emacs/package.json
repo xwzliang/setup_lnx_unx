@@ -19,11 +19,11 @@
       "note": "Original package list; do not run the entire list to install this package."
     },
     {
-      "path": "packages/emacs/scripts/apps/emacs_27_install.sh",
+      "path": "packages/emacs/scripts/apps/emacs_apt_install.sh",
       "os": [
         "ubuntu"
       ],
-      "note": "Migrated workflow; inspect prerequisites, pinned versions, paths, and side effects before applying."
+      "note": "Ubuntu archive alternative to the default Snap."
     },
     {
       "path": "packages/emacs/scripts/apps/emacs_mac_install.sh",
@@ -50,20 +50,21 @@
     }
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
+    "The emacs-apt-install recipe replaces emacs-27-install. It leaves any existing Emacs 27 PPA and packages untouched."
   ],
   "recipes": {
-    "emacs-27-install": {
+    "emacs-apt-install": {
       "action": "install",
       "os": [
         "ubuntu"
       ],
-      "script": "packages/emacs/scripts/apps/emacs_27_install.sh",
+      "script": "packages/emacs/scripts/apps/emacs_apt_install.sh",
       "interpreter": "bash",
-      "description": "emacs 27 install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "description": "Install the Ubuntu archive version of graphical Emacs",
+      "effects": "Installs emacs-gtk with APT. May change the default Emacs executable.",
       "requires": [
-        "sudo"
+        "sudo",
+        "apt-get"
       ],
       "parameters": {}
     },

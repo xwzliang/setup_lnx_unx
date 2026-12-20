@@ -19,11 +19,13 @@
       ],
       "script": "packages/azure-functions-core-tools/scripts/apps/azure-functions-core-tools_install.sh",
       "interpreter": "bash",
-      "description": "azure functions core tools install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "description": "Install Azure Functions Core Tools 4 on Ubuntu amd64",
+      "effects": "Registers the Microsoft package feed for the running Ubuntu release, updates APT and installs Core Tools 4.",
       "requires": [
         "wget",
-        "sudo"
+        "sudo",
+        "dpkg",
+        "apt-get"
       ],
       "parameters": {}
     }
