@@ -26,7 +26,7 @@
   "notes": [
     "Homebrew cask from https://plezy.app/ (requires macOS >= 14).",
     "The install-ios recipe requires WatchBridge.app installed locally (~/Applications/WatchBridge.app or /Applications/WatchBridge.app) with a saved Apple ID and signing key.",
-    "Connect your iPhone or iPad over USB or ensure it is reachable on Wi-Fi with an existing macOS pairing record. By default DEVICE_CLASS=all installs onto every connected iOS/iPadOS device; pass --set DEVICE_CLASS=iPad, --set DEVICE_CLASS=iPhone, --set DEVICE_NAME=..., or --set DEVICE_UDID=... to target one."
+    "Connect your iPhone or iPad over USB or ensure it is reachable on Wi-Fi with an existing macOS pairing record. By default DEVICE_CLASS=all checks every connected iOS/iPadOS device; pass --set DEVICE_CLASS=iPad, --set DEVICE_CLASS=iPhone, --set DEVICE_NAME=..., or --set DEVICE_UDID=... to target one."
   ],
   "recipes": {
     "install-ios": {
@@ -37,7 +37,7 @@
       "script": "packages/plezy/scripts/install_ios.py",
       "interpreter": "python3",
       "description": "Download the latest Plezy IPA from GitHub Releases and install it on iPhone/iPad via WatchBridge",
-      "effects": "Downloads plezy-ios.ipa from xwzliang/plezy GitHub Releases into ~/.cache/plezy-ipa, signs it using WatchBridge's saved Apple ID and signing certificate, and installs it onto connected iPhone/iPad device(s) over USB or Wi-Fi.",
+      "effects": "Checks the selected Plezy release on each connected iPhone/iPad using Xcode devicectl and local install receipts. Caches IPAs and receipts under ~/.cache/plezy-ipa. WatchBridge signs and installs over USB or Wi-Fi when the exact IPA cannot be confirmed or --force-reinstall is set.",
       "requires": [
         "python3"
       ],
@@ -67,7 +67,7 @@
       },
       "arguments": {
         "minimum": 0,
-        "usage": "[--list-devices] [--dry-run] [--tag TAG] [--device-class all|iPad|iPhone] [--device UDID] [--device-name NAME] [--transport auto|usb|wifi] [--ipa PATH]"
+        "usage": "[--list-devices] [--dry-run] [--tag TAG] [--device-class all|iPad|iPhone] [--device UDID] [--device-name NAME] [--transport auto|usb|wifi] [--ipa PATH] [--force-reinstall]"
       }
     }
   }

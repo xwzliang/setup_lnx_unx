@@ -420,13 +420,23 @@ replacing the installed app. The download version remains explicitly pinned.
 ./setup run plezy --recipe install-ios --apply
 ./setup run plezy --recipe install-ios --apply -- --device-class iPhone
 ./setup run plezy --recipe install-ios --apply -- --device-class iPad
+./setup run plezy --recipe install-ios --apply -- --device-name "My iPad" --force-reinstall
 ```
 
-Downloads `plezy-ios.ipa` from `xwzliang/plezy` GitHub Releases into
-`~/.cache/plezy-ipa`, verifies its SHA-256 digest when published, and invokes
-WatchBridge's CLI (`--install-ipa`) to sign and install it onto connected
-iPhone and iPad devices over USB (preferred) or Wi-Fi using WatchBridge's
-saved Apple ID and signing certificate. By default `--device-class all`
-installs onto every connected iOS/iPadOS device; pass `--device-class iPad`,
-`--device-class iPhone`, `--set DEVICE_NAME=...`, or `--set DEVICE_UDID=...`
-to target a specific device, or `-- --tag <version>` to pin a release.
+On macOS, pair your devices over USB or Wi-Fi and save your Apple ID and
+signing certificate in WatchBridge. The recipe checks the latest
+`xwzliang/plezy` GitHub release for each connected iPhone and iPad. Use
+`-- --tag <version>` to pin a release or `-- --ipa <path>` for a local IPA.
+Use `--set DEVICE_NAME=...` or `--set DEVICE_UDID=...` to target one device.
+
+Different Plezy releases can share an iOS version and build. After a successful
+installation, the recipe saves the IPA’s SHA-256 digest and the signed app’s
+device-specific details in `~/.cache/plezy-ipa/installs`. It skips signing and
+installation only when that digest matches and Xcode’s `xcrun devicectl`
+confirms the same app, build and installation path on the device. Use
+`-- --dry-run` to preview decisions without downloading or installing.
+
+Without a receipt or a working device check, the recipe installs normally.
+It caches `plezy-ios.ipa` in `~/.cache/plezy-ipa` and verifies the release
+digest when published. An expired signing profile recorded by the recipe
+triggers reinstallation. Use `-- --force-reinstall` to renew early.

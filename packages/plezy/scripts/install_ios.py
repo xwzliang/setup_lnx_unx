@@ -11,6 +11,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -145,8 +146,10 @@ def download_release_ipa(
     asset_name: str,
     cache_dir: pathlib.Path,
     force_download: bool = False,
+    release: dict[str, Any] | None = None,
 ) -> tuple[pathlib.Path, str]:
-    release = fetch_release_metadata(repo, tag)
+    if release is None:
+        release = fetch_release_metadata(repo, tag)
     resolved_tag = str(release.get("tag_name") or tag)
     asset = select_release_asset(release, asset_name)
     download_url = asset.get("browser_download_url")
@@ -272,6 +275,89 @@ def deduplicate_devices(devices: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return list(by_udid.values())
 
 
+def target_devices(binary: pathlib.Path, args: argparse.Namespace) -> list[dict[str, Any]]:
+    # Match WatchBridge's name normalization before deduplicating USB and Wi-Fi.
+    def normalized(name: str) -> str:
+        quotes = str.maketrans({"‘": "'", "’": "'", "ʼ": "'", "“": '"', "”": '"'})
+        return name.strip().lower().translate(quotes)
+
+    devices = list_devices(binary, args.transport, args.device_class)
+    if args.device:
+        devices = [d for d in devices if d.get("udid") == args.device]
+    if args.device_name:
+        devices = [d for d in devices if normalized(d.get("name") or "") == normalized(args.device_name)]
+    return deduplicate_devices(devices)
+
+
+def installed_app(udid: str, bundle_id: str) -> dict[str, str] | None:
+    """Identify this installation, including its iOS application container."""
+    try:
+        proc = subprocess.run(
+            [
+                "xcrun", "devicectl", "device", "info", "apps", "--device", udid,
+                "--bundle-id", bundle_id, "--timeout", "8", "--json-output", "-",
+            ],
+            capture_output=True, check=True, timeout=12,
+        )
+        payload = json.loads(proc.stdout)
+        if payload["info"]["outcome"] != "success":
+            return None
+        for app in payload["result"]["apps"]:
+            if app.get("bundleIdentifier") == bundle_id:
+                fields = ("bundleIdentifier", "version", "bundleVersion", "url")
+                if all(isinstance(app.get(k), str) and app[k] for k in fields):
+                    return {k: app[k] for k in fields}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
+        print(f"Could not verify Plezy on {udid} with devicectl. Skipping disabled.", file=sys.stderr)
+    return None
+
+
+def receipt_path(args: argparse.Namespace, udid: str) -> pathlib.Path:
+    # Keep device and signing account identifiers out of filenames.
+    key = json.dumps([udid, args.account, args.app_data, args.team]).encode()
+    filename = hashlib.sha256(key).hexdigest() + ".json"
+    return pathlib.Path(args.cache_dir).expanduser() / "installs" / filename
+
+
+def is_current(args: argparse.Namespace, udid: str, digest: str | None) -> bool:
+    # Multiple Infuse releases share both the same version and the same build.
+    if args.force_reinstall or not digest:
+        return False
+    try:
+        receipt = json.loads(receipt_path(args, udid).read_text(encoding="utf-8"))
+        if receipt["sha256"] != digest:
+            return False
+        expiry = receipt.get("profileExpiry")
+        if expiry is not None and (not isinstance(expiry, int) or expiry <= time.time()):
+            return False
+        app = receipt["app"]
+        bundle_id = app["bundleIdentifier"]
+        return isinstance(bundle_id, str) and bool(bundle_id) and installed_app(udid, bundle_id) == app
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def record_install(args: argparse.Namespace, digest: str, result: dict[str, Any]) -> None:
+    udid = result.get("deviceUdid")
+    bundle_id = result.get("signedBundleId")
+    if not udid or not bundle_id:
+        return
+    path = receipt_path(args, udid)
+    app = installed_app(udid, bundle_id)
+    try:
+        if not app:
+            path.unlink(missing_ok=True)
+            return
+        receipt = {"sha256": digest, "app": app, "profileExpiry": result.get("profileExpiry")}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            pending = pathlib.Path(tmp) / "receipt.json"
+            pending.write_text(json.dumps(receipt), encoding="utf-8")
+            pending.replace(path)
+    except OSError as exc:
+        print(f"Could not save Plezy install receipt for {udid}: {exc}", file=sys.stderr)
+
+
 def install_ipa_with_watchbridge(
     binary: pathlib.Path,
     ipa_path: pathlib.Path,
@@ -374,6 +460,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Re-download the release IPA even if it already exists in the cache.",
     )
     parser.add_argument(
+        "--force-reinstall",
+        action="store_true",
+        help="Re-sign and install even if this exact IPA is already installed.",
+    )
+    parser.add_argument(
         "--device-class",
         type=normalize_device_class,
         default=normalize_device_class(
@@ -453,87 +544,83 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  - {format_device(device)}")
             return 0
 
-        if args.dry_run:
-            devices = list_devices(binary, args.transport, args.device_class)
-            if args.ipa:
-                ipa_desc = str(pathlib.Path(args.ipa).expanduser())
-                tag_desc = "local"
-            else:
-                release = fetch_release_metadata(args.repo, args.tag)
-                tag_desc = str(release.get("tag_name") or args.tag)
-                asset = select_release_asset(release, args.asset)
-                ipa_desc = asset.get("browser_download_url", args.asset)
-            print(f"WatchBridge binary: {binary}")
-            print(f"Plezy release: {tag_desc} ({ipa_desc})")
-            print(f"Target class: {args.device_class}")
-            if devices:
-                print("Connected devices:")
-                for device in devices:
-                    print(f"  - {format_device(device)}")
-            else:
-                print("Connected devices: none currently detected")
-            return 0
+        devices = target_devices(binary, args)
+        all_devices = args.device_class == "all" and not args.device and not args.device_name
+        if not all_devices and len(devices) > 1:
+            candidates = "\n".join(f"  - {format_device(d)}" for d in devices)
+            raise InstallError(f"Multiple devices matched. Specify --device <udid>.\n{candidates}")
+        if not devices and not args.dry_run:
+            raise InstallError("No matching connected iOS/iPadOS devices found via WatchBridge.")
 
+        ipa_path = None
         if args.ipa:
             ipa_path = pathlib.Path(args.ipa).expanduser()
             if not ipa_path.is_file():
                 raise InstallError(f"Local IPA file not found: {ipa_path}")
             resolved_tag = "local"
+            digest = sha256_file(ipa_path)
+            source = str(ipa_path)
         else:
-            ipa_path, resolved_tag = download_release_ipa(
-                args.repo,
-                args.tag,
-                args.asset,
-                pathlib.Path(args.cache_dir).expanduser(),
-                force_download=args.force_download,
-            )
+            release = fetch_release_metadata(args.repo, args.tag)
+            resolved_tag = str(release.get("tag_name") or args.tag)
+            asset = select_release_asset(release, args.asset)
+            digest = expected_sha256(asset)
+            source = asset.get("browser_download_url", args.asset)
 
-        if args.device_class == "all" and not args.device and not args.device_name:
-            discovered = deduplicate_devices(list_devices(binary, args.transport, "all"))
-            if not discovered:
-                raise InstallError("No connected iOS/iPadOS devices found via WatchBridge.")
-            failures: list[str] = []
-            for device in discovered:
-                udid = device["udid"]
-                name = device.get("name", udid)
-                print(f"Installing Plezy ({resolved_tag}) onto {name} ({udid}) via WatchBridge...")
-                try:
-                    result = install_ipa_with_watchbridge(
-                        binary,
-                        ipa_path,
-                        device_udid=udid,
-                        device_name=None,
-                        device_class=device.get("deviceClass"),
-                        transport=args.transport,
-                        app_data=args.app_data,
-                        account=args.account,
-                        team=args.team,
-                        close_running=not args.no_close_running,
-                    )
-                    print_install_summary(resolved_tag, result)
-                except InstallError as exc:
-                    failures.append(f"{name} ({udid}): {exc}")
-            if failures:
-                raise InstallError("One or more device installations failed:\n" + "\n".join(failures))
-            return 0
+            def download() -> pathlib.Path:
+                path, _ = download_release_ipa(
+                    args.repo, args.tag, args.asset, pathlib.Path(args.cache_dir).expanduser(),
+                    force_download=args.force_download, release=release,
+                )
+                return path
 
-        target_label = args.device_name or args.device or args.device_class
-        print(f"Installing Plezy ({resolved_tag}) onto {target_label} via WatchBridge...")
-        result = install_ipa_with_watchbridge(
-            binary,
-            ipa_path,
-            device_udid=args.device,
-            device_name=args.device_name,
-            device_class=args.device_class,
-            transport=args.transport,
-            app_data=args.app_data,
-            account=args.account,
-            team=args.team,
-            close_running=not args.no_close_running,
-        )
-        print_install_summary(resolved_tag, result)
+            if not args.dry_run and (not digest or args.force_download):
+                ipa_path = download()
+                digest = digest or sha256_file(ipa_path)
+
+        if args.dry_run:
+            print(f"WatchBridge binary: {binary}")
+            print(f"Plezy release: {resolved_tag} ({source})")
+            print(f"Target class: {args.device_class}")
+            if not devices:
+                print("Connected devices: none currently detected")
+
+        failures: list[str] = []
+        for device in devices:
+            udid = device["udid"]
+            label = format_device(device)
+            if is_current(args, udid, digest):
+                print(f"Skipping {label}: Plezy ({resolved_tag}) is already installed.")
+                continue
+            if args.dry_run:
+                action = "Would install" if digest else "Cannot verify without downloading"
+                print(f"{action} Plezy ({resolved_tag}) on {label}.")
+                continue
+
+            if ipa_path is None:
+                ipa_path = download()
+            print(f"Installing Plezy ({resolved_tag}) onto {label} via WatchBridge...")
+            try:
+                result = install_ipa_with_watchbridge(
+                    binary,
+                    ipa_path,
+                    device_udid=udid,
+                    device_name=args.device_name,
+                    device_class=device.get("deviceClass") or args.device_class,
+                    transport=args.transport,
+                    app_data=args.app_data,
+                    account=args.account,
+                    team=args.team,
+                    close_running=not args.no_close_running,
+                )
+                print_install_summary(resolved_tag, result)
+                record_install(args, digest, result)
+            except InstallError as exc:
+                failures.append(f"{label}: {exc}")
+        if failures:
+            raise InstallError("One or more device installations failed:\n" + "\n".join(failures))
         return 0
-    except InstallError as exc:
+    except (InstallError, OSError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 

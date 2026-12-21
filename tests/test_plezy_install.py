@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
 import io
 import json
 import pathlib
 import stat
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -36,6 +38,13 @@ class FakeResponse:
 
 
 class PlezyInstallTests(unittest.TestCase):
+    def setUp(self) -> None:
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        cache_dir = stack.enter_context(tempfile.TemporaryDirectory())
+        stack.enter_context(mock.patch.object(plezy, "DEFAULT_CACHE_DIR", pathlib.Path(cache_dir)))
+        stack.enter_context(mock.patch.object(plezy, "installed_app", return_value=None))
+
     def test_select_release_asset_matches_plezy_ios_ipa(self) -> None:
         release = {
             "tag_name": "2.26.0",
@@ -118,6 +127,11 @@ class PlezyInstallTests(unittest.TestCase):
             fake_bin.write_text(
                 f"""#!/usr/bin/env python3
 import json, pathlib, sys
+if sys.argv[1] == "--list-devices":
+    print(json.dumps({{"ok": True, "devices": [
+        {{"name": "Test iPhone", "udid": "00008130-FAKE", "deviceClass": "iPhone"}}
+    ]}}))
+    sys.exit(0)
 pathlib.Path({str(args_log)!r}).write_text(json.dumps(sys.argv[1:]))
 print(json.dumps({{
     "schema": 1,
@@ -162,6 +176,8 @@ print(json.dumps({{
                     "usb",
                     "--device-class",
                     "iPhone",
+                    "--device",
+                    "00008130-FAKE",
                     "--device-name",
                     "Test iPhone",
                 ],
@@ -230,15 +246,13 @@ else:
 import json, sys
 print(json.dumps({
     "schema": 1,
-    "installed": False,
-    "blocker": "multipleDevicesMatched",
-    "detail": "Multiple devices matched",
-    "candidates": [
+    "ok": True,
+    "devices": [
         {"udid": "IPAD-1", "name": "iPad Mini", "deviceClass": "iPad", "connectionType": "Network"},
         {"udid": "IPAD-2", "name": "iPad Pro", "deviceClass": "iPad", "connectionType": "USB"}
     ]
 }))
-sys.exit(1)
+sys.exit(0)
 """,
                 encoding="utf-8",
             )
@@ -261,6 +275,115 @@ sys.exit(1)
             self.assertIn("IPAD-1", err_text)
             self.assertIn("IPAD-2", err_text)
             self.assertIn("--device", err_text)
+
+
+class PlezySkipTests(unittest.TestCase):
+    def setUp(self) -> None:
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        cache_dir = stack.enter_context(tempfile.TemporaryDirectory())
+        self.cache = pathlib.Path(cache_dir)
+        self.argv = ["--cache-dir", cache_dir]
+        self.ipa = self.cache / "plezy-ios.ipa"
+        self.ipa.write_bytes(b"infuse.10")
+        self.asset = {
+            "name": self.ipa.name,
+            "digest": "sha256:" + plezy.sha256_file(self.ipa),
+            "browser_download_url": "https://example.invalid/plezy-ios.ipa",
+        }
+        self.release = {"tag_name": "v2.26.0-infuse.10", "assets": [self.asset]}
+        self.devices = [
+            {"name": "Jo’s iPad", "udid": "A", "deviceClass": "iPad"},
+            {"name": "Phone", "udid": "B", "deviceClass": "iPhone"},
+        ]
+        self.app = {
+            "bundleIdentifier": "com.edde746.plezy.TEAM",
+            "version": "2.26.0", "bundleVersion": "160", "url": "file:///id/Plezy.app/",
+        }
+        self.output = stack.enter_context(mock.patch("sys.stdout", new_callable=io.StringIO))
+        stack.enter_context(mock.patch("sys.stderr", new_callable=io.StringIO))
+        stack.enter_context(mock.patch.object(plezy, "find_watchbridge_binary", return_value="iloader"))
+        stack.enter_context(mock.patch.object(plezy, "list_devices", return_value=self.devices))
+        stack.enter_context(mock.patch.object(plezy, "fetch_release_metadata", return_value=self.release))
+        self.download = stack.enter_context(mock.patch.object(
+            plezy, "download_release_ipa", return_value=(self.ipa, self.release["tag_name"])
+        ))
+        self.install = stack.enter_context(mock.patch.object(
+            plezy, "install_ipa_with_watchbridge", side_effect=self.fake_install
+        ))
+        self.query = stack.enter_context(mock.patch.object(plezy.subprocess, "run"))
+        self.set_apps([self.app])
+
+    def set_apps(self, apps):
+        payload = {"info": {"outcome": "success"}, "result": {"apps": apps}}
+        self.query.return_value.stdout = json.dumps(payload)
+
+    def fake_install(self, binary, ipa, *, device_udid, **kwargs):
+        return {"deviceUdid": device_udid, "signedBundleId": self.app["bundleIdentifier"]}
+
+    def run_recipe(self, *extra, status=0):
+        self.install.reset_mock()
+        self.download.reset_mock()
+        self.assertEqual(plezy.main([*self.argv, *extra]), status)
+        return [call.kwargs["device_udid"] for call in self.install.call_args_list]
+
+    def test_only_installs_missing_devices_and_skips_the_download_when_current(self):
+        self.assertEqual(self.run_recipe("--device-name", "JO's iPad"), ["A"])
+        self.assertEqual(self.run_recipe("--dry-run"), [])
+        self.assertIn("Skipping Jo’s iPad", self.output.getvalue())
+        self.assertIn("Would install Plezy (v2.26.0-infuse.10) on Phone", self.output.getvalue())
+        self.download.assert_not_called()
+        self.assertEqual(self.run_recipe(), ["B"])
+        self.assertEqual(self.run_recipe(), [])
+        self.download.assert_not_called()
+        self.assertEqual(self.run_recipe("--device", "B", "--force-reinstall"), ["B"])
+
+    def test_different_ipa_with_identical_version_and_build_requires_install(self):
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        self.ipa.write_bytes(b"infuse.11")
+        self.asset["digest"] = "sha256:" + plezy.sha256_file(self.ipa)
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        self.assertEqual(self.run_recipe("--ipa", str(self.ipa)), [])
+        self.ipa.write_bytes(b"local rebuild")
+        self.assertEqual(self.run_recipe("--ipa", str(self.ipa)), ["A", "B"])
+
+    def test_missing_replaced_or_unverifiable_app_is_not_skipped(self):
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        for change in ({"url": "file:///other/"}, {"bundleVersion": "161"}, {"version": "3.0"}):
+            self.set_apps([{**self.app, **change}])
+            self.assertEqual(self.run_recipe(), ["A", "B"])
+        self.set_apps([])
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        self.set_apps([self.app])
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        self.query.side_effect = subprocess.TimeoutExpired("devicectl", 12)
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+
+    def test_failed_device_retries_independently(self):
+        self.install.side_effect = [
+            plezy.InstallError("failed"),
+            self.fake_install(None, None, device_udid="B"),
+        ]
+        self.assertEqual(self.run_recipe(status=1), ["A", "B"])
+        self.install.side_effect = self.fake_install
+        self.assertEqual(self.run_recipe(), ["A"])
+
+    def test_expired_profile_corrupt_receipt_and_changed_signing_team(self):
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        args = plezy.build_parser().parse_args(self.argv)
+        path = plezy.receipt_path(args, "A")
+        receipt = json.loads(path.read_text())
+        receipt["profileExpiry"] = 1
+        path.write_text(json.dumps(receipt))
+        plezy.receipt_path(args, "B").write_text("broken")
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        self.assertEqual(self.run_recipe("--team", "ANOTHER"), ["A", "B"])
+
+    def test_missing_release_digest_uses_downloaded_bytes(self):
+        del self.asset["digest"]
+        self.assertEqual(self.run_recipe(), ["A", "B"])
+        self.assertEqual(self.run_recipe(), [])
+        self.download.assert_called_once()
 
 
 if __name__ == "__main__":
