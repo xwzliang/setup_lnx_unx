@@ -1,0 +1,100 @@
+{
+  "name": "margingraph-sync",
+  "description": "Self-hosted Apache CouchDB 3 + Garage S3 sync backend for MarginGraph",
+  "recipes": {
+    "docker-compose": {
+      "action": "install",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "script": "packages/margingraph-sync/scripts/install.py",
+      "interpreter": "python3",
+      "description": "Deploy Apache CouchDB 3, Garage S3, and private HTTPS proxy with Docker Compose",
+      "effects": "Creates local CouchDB data, Garage metadata, TLS keys, and credentials in ~/.local/share/margingraph-sync, stores Garage S3 blobs under /mnt/omv/margingraph-sync/blobs, and starts HTTPS on the selected address and port.",
+      "requires": [
+        "docker",
+        "openssl",
+        "mountpoint"
+      ],
+      "parameters": {
+        "BIND_ADDRESS": {
+          "description": "Private IPv4 address for HTTPS, defaults to 127.0.0.1 on first install and is retained on reruns."
+        },
+        "HOST": {
+          "description": "Resolvable DNS name for HTTPS, defaults to localhost on first install and is retained on reruns."
+        },
+        "PORT": {
+          "description": "HTTPS port, defaults to 9443 on first install and is retained on reruns."
+        }
+      }
+    },
+    "backup": {
+      "action": "run",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "script": "packages/margingraph-sync/scripts/backup.py",
+      "interpreter": "python3",
+      "description": "Snapshot local CouchDB data, Garage metadata, and configuration to OMV",
+      "effects": "Stops CouchDB and Garage briefly to take a consistent tar.gz snapshot under /mnt/omv/margingraph-sync/backups, then restarts the stack.",
+      "requires": [
+        "docker",
+        "mountpoint"
+      ],
+      "parameters": {}
+    }
+  },
+  "defaults": {
+    "install": {
+      "ubuntu": "docker-compose",
+      "debian": "docker-compose"
+    }
+  },
+  "notes": [
+    "Requires Docker Compose v2 and a writable mount at /mnt/omv. Read packages/margingraph-sync/README.md for TLS pinning, credentials, storage layout, and backup details."
+  ],
+  "references": [
+    {
+      "path": "packages/margingraph-sync/scripts/install.py",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "TLS, CouchDB 3, Garage S3, and OMV blob provisioning."
+    },
+    {
+      "path": "packages/margingraph-sync/scripts/backup.py",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Consistent CouchDB + Garage metadata snapshot to OMV."
+    },
+    {
+      "path": "packages/margingraph-sync/scripts/compose.yaml",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Pinned CouchDB 3.4.3, Garage v1.1.0, and Nginx 1.27 HTTPS proxy services."
+    },
+    {
+      "path": "packages/margingraph-sync/scripts/nginx.conf",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Private HTTPS reverse proxy routing /db/ to CouchDB and /margingraph-blobs to Garage S3."
+    },
+    {
+      "path": "packages/margingraph-sync/scripts/couchdb-local.ini",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Single-node CouchDB 3 security and payload settings."
+    }
+  ]
+}
