@@ -52,8 +52,11 @@ The recipe pins `ghcr.io/kareadita/kavita:0.9.2` by digest.
    | Story | `/books/Story` |
    | Trading | `/books/Trading` |
 
-   Keep archived alternate formats/editions under `/mnt/omv/books/_archive/`
-   outside any Kavita library so Kavita does not create duplicate entries.
+   Keep alternate duplicate downloads under `/mnt/omv/books/_archive/duplicates/`
+   outside any Kavita library. If you keep both `.epub` and `.pdf` copies of the
+   same book inside `<Library>/<Title>/`, Kavita displays an `EPUB`/`PDF`
+   format badge on each card and supports filtering by format (reading progress
+   is tracked separately per format).
 
 ## Persistent Library Management (API Key)
 
