@@ -72,7 +72,10 @@ def init_inboxes(books_dir):
 def extract_year_from_text(text):
     if not text:
         return ""
-    matches = re.findall(r"(?<!\d)(1[89]\d{2}|20\d{2})(?!\d)", text)
+    # Strip author lifespan patterns like "1953-)" or "1905-1983", preserving ISO dates like "2013-01-18"
+    cleaned = re.sub(r"(?<!\d)(1[89]\d{2}|20\d{2})\s*-(?:\s*(1[89]\d{2}|20\d{2})(?!\d)|(?![0-9]))", " ", text)
+    cleaned = re.sub(r"\d{8,}", " ", cleaned)
+    matches = re.findall(r"(?<!\d)(1[89]\d{2}|20\d{2})(?!\d)", cleaned)
     return matches[0] if matches else ""
 
 

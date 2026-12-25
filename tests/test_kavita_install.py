@@ -214,6 +214,8 @@ class KavitaInstallTests(unittest.TestCase):
         )
         self.assertEqual(no_dup_year, "Papers/Narrix (2026)/Narrix (2026) - Chao Zhang.pdf")
         self.assertEqual(inbox.extract_year_from_text("Author - Book (2019, Wiley).pdf"), "2019")
+        self.assertEqual(inbox.extract_year_from_text("2013-01-18"), "2013")
+        self.assertEqual(inbox.extract_year_from_text("Book (Corbett, David, 1953-).pdf"), "")
         self.assertEqual(inbox.extract_year_from_text("No Year Here.pdf"), "")
 
     def test_sync_libraries_batches_multiple_scans(self):
