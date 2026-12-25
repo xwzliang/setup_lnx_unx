@@ -25,6 +25,11 @@ MANAGE_SPEC = importlib.util.spec_from_file_location("kavita_manage_libraries", 
 manage = importlib.util.module_from_spec(MANAGE_SPEC)
 MANAGE_SPEC.loader.exec_module(manage)
 
+INBOX_SCRIPT = ROOT_DIR / "packages/kavita/scripts/inbox.py"
+INBOX_SPEC = importlib.util.spec_from_file_location("kavita_inbox", INBOX_SCRIPT)
+inbox = importlib.util.module_from_spec(INBOX_SPEC)
+INBOX_SPEC.loader.exec_module(inbox)
+
 
 class KavitaInstallTests(unittest.TestCase):
     def test_rejects_public_ip_and_invalid_ports(self):
@@ -119,7 +124,7 @@ class KavitaInstallTests(unittest.TestCase):
     def test_discover_libraries_skips_archive_and_dotfiles(self):
         with TemporaryDirectory() as directory:
             books = Path(directory)
-            for name in ("Creativity", "Story", "_archive", ".hidden"):
+            for name in ("Creativity", "Story", "_archive", "_inbox", ".hidden"):
                 (books / name).mkdir()
             (books / "loose.pdf").write_text("x")
             libs = manage.discover_libraries(str(books))
@@ -139,7 +144,15 @@ class KavitaInstallTests(unittest.TestCase):
             if "/api/Plugin/authenticate" in url:
                 return 200, {"token": "jwt-123"}
             if url.endswith("/api/Library/libraries"):
-                return 200, [{"id": 1, "name": "Creativity"}]
+                return 200, [{
+                    "id": 1,
+                    "name": "Creativity",
+                    "type": 2,
+                    "folders": ["/books/Creativity"],
+                    "excludePatterns": ["._*", ".DS_Store"],
+                }]
+            if url.endswith("/api/Library/update"):
+                return 200, body
             if url.endswith("/api/Library/create"):
                 return 200, {"id": 2, "name": body["name"]}
             if "/api/Library/scan" in url:
@@ -153,11 +166,39 @@ class KavitaInstallTests(unittest.TestCase):
         with patch.object(manage, "api_request", side_effect=fake_api_request):
             summary = manage.sync_libraries("http://127.0.0.1:5000", "api-key", desired)
 
-        self.assertEqual(summary, {"created": ["Story"], "skipped": ["Creativity"], "scanned": ["Story"]})
+        self.assertEqual(
+            summary,
+            {"created": ["Story"], "skipped": ["Creativity"], "updated": ["Creativity"], "scanned": ["Story"]},
+        )
+        update_call = next(c for c in calls if c[1].endswith("/api/Library/update"))
+        self.assertIn("**/_inbox/**", update_call[2]["excludePatterns"])
         create_call = next(c for c in calls if c[1].endswith("/api/Library/create"))
         self.assertEqual(create_call[2]["folders"], ["/books/Story"])
         self.assertEqual(create_call[2]["fileGroupTypes"], [2, 3])
-        self.assertEqual(create_call[2]["excludePatterns"], ["._*", ".DS_Store"])
+        self.assertIn("**/_inbox/**", create_call[2]["excludePatterns"])
+
+    def test_inbox_init_and_list_reports_duplicates_and_junk(self):
+        with TemporaryDirectory() as directory:
+            books = Path(directory)
+            (books / "Story" / "Existing").mkdir(parents=True)
+            (books / "Trading").mkdir()
+            (books / "_archive").mkdir()
+            existing = books / "Story" / "Existing" / "Existing - Author.epub"
+            existing.write_bytes(b"same-content")
+
+            init_res = inbox.init_inboxes(str(books))
+            self.assertEqual(sorted(init_res["created"]), ["Story/_inbox", "Trading/_inbox", "_inbox"])
+
+            (books / "_inbox" / "dup.epub").write_bytes(b"same-content")
+            (books / "Trading" / "_inbox" / ".DS_Store").write_bytes(b"junk")
+            (books / "Trading" / "_inbox" / "New Book -- Jane Doe.txt").write_text("hi")
+
+            report = inbox.list_inboxes(str(books))
+            self.assertEqual(report["junk"], ["Trading/_inbox/.DS_Store"])
+            by_path = {b["path"]: b for b in report["books"]}
+            self.assertEqual(by_path["_inbox/dup.epub"]["exact_duplicates"], ["Story/Existing/Existing - Author.epub"])
+            self.assertEqual(by_path["Trading/_inbox/New Book -- Jane Doe.txt"]["scope"], "Trading")
+            self.assertEqual(by_path["Trading/_inbox/New Book -- Jane Doe.txt"]["suggested"], "Trading/New Book/New Book.txt")
 
     def test_sync_libraries_batches_multiple_scans(self):
         calls = []

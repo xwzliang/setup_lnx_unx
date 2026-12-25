@@ -79,6 +79,25 @@ Add `--set SCAN_ALL=true` to also rescan libraries that already exist. Create
 `~/.local/share/kavita/libraries.json` if you want to override auto-discovery
 with an explicit list of `{"name", "folder", "type"}` entries.
 
+## Inbox Workflow
+
+Drop unsorted new books into the root inbox or into a specific library's inbox:
+
+- `/mnt/omv/books/_inbox/` — unsorted books (choose the library during triage)
+- `/mnt/omv/books/<Library>/_inbox/` — books already assigned to `<Library>`
+
+`sync-libraries` excludes `_inbox`, `_inbox/**`, `**/_inbox`, and `**/_inbox/**`
+(plus `._*` and `.DS_Store`) on every Kavita library so unorganized files are
+ignored until they are placed.
+
+Create missing `_inbox/` folders or generate a read-only triage report:
+
+```sh
+./setup run kavita --recipe inbox --set MODE=init --apply
+./setup run kavita --recipe inbox --set MODE=list --apply
+./setup run kavita --recipe inbox --set MODE=list --set FORMAT=json --apply
+```
+
 ## Clean macOS Sidecar Files
 
 Preview and remove `._*` AppleDouble and `.DS_Store` files written by macOS

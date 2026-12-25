@@ -59,7 +59,7 @@
       "script": "packages/kavita/scripts/manage_libraries.py",
       "interpreter": "python3",
       "description": "Create missing Kavita Book libraries from BOOKS_DIR using a saved Auth Key",
-      "effects": "Reads ~/.local/share/kavita/api.key (mode 0600), creates missing Book libraries in Kavita for top-level folders under BOOKS_DIR (skipping _archive and dotfiles), and triggers scans. Preserves existing libraries.",
+      "effects": "Reads ~/.local/share/kavita/api.key (mode 0600), creates missing Book libraries in Kavita for top-level folders under BOOKS_DIR (skipping _archive, _inbox, and dotfiles), ensures _inbox/macOS sidecar exclude patterns on existing libraries, and triggers scans. Preserves existing libraries.",
       "requires": [],
       "parameters": {
         "URL": {
@@ -74,6 +74,33 @@
         "SCAN_ALL": {
           "description": "Set to true to also trigger scans for libraries that already exist.",
           "default": "false"
+        }
+      }
+    },
+    "inbox": {
+      "action": "run",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "script": "packages/kavita/scripts/inbox.py",
+      "interpreter": "python3",
+      "description": "Initialize or inspect root and per-library _inbox folders for new books",
+      "effects": "With MODE=init, creates _inbox/ at BOOKS_DIR and inside each top-level library directory. With MODE=list (default), scans all _inbox/ folders read-only and reports metadata, duplicates, EPUB issues, and suggested clean paths.",
+      "requires": [],
+      "parameters": {
+        "BOOKS_DIR": {
+          "description": "Absolute books directory containing library folders.",
+          "default": "/mnt/omv/books"
+        },
+        "MODE": {
+          "description": "Operation mode: list (read-only triage report) or init (create _inbox folders).",
+          "default": "list"
+        },
+        "FORMAT": {
+          "description": "Output format: text or json.",
+          "default": "text"
         }
       }
     }
@@ -119,7 +146,16 @@
         "ubuntu",
         "debian"
       ],
-      "note": "Persistent Auth Key-backed library creation and scan trigger."
+      "note": "Persistent Auth Key-backed library creation, exclude pattern sync, and scan trigger."
+    },
+    {
+      "path": "packages/kavita/scripts/inbox.py",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "note": "Initializes and triages root and per-library _inbox folders."
     }
   ]
 }

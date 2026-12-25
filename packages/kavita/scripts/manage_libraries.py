@@ -18,7 +18,8 @@ ROOT = Path.home() / ".local/share/kavita"
 DEFAULT_KEY_FILE = ROOT / "api.key"
 DEFAULT_BOOKS_DIR = "/mnt/omv/books"
 PLUGIN_NAME = "setup_lnx_unx"
-SKIP_DIRS = {"_archive"}
+SKIP_DIRS = {"_archive", "_inbox"}
+EXCLUDE_PATTERNS = ["._*", ".DS_Store", "_inbox", "_inbox/**", "**/_inbox", "**/_inbox/**"]
 
 LIBRARY_TYPE_BOOK = 2
 FOLDER_WATCH_AUTOMATIC = 1
@@ -107,7 +108,38 @@ def build_create_payload(name, folder, lib_type=LIBRARY_TYPE_BOOK):
         "defaultLanguage": "",
         "metadataProvider": METADATA_PROVIDER_HARDCOVER,
         "fileGroupTypes": [FILE_TYPE_EPUB, FILE_TYPE_PDF],
-        "excludePatterns": ["._*", ".DS_Store"],
+        "excludePatterns": list(EXCLUDE_PATTERNS),
+    }
+
+
+def build_update_payload(existing_lib):
+    current = list(existing_lib.get("excludePatterns") or [])
+    merged = list(current)
+    for pat in EXCLUDE_PATTERNS:
+        if pat not in merged:
+            merged.append(pat)
+    if merged == current:
+        return None
+    file_groups = existing_lib.get("libraryFileTypes") or [FILE_TYPE_EPUB, FILE_TYPE_PDF]
+    return {
+        "id": existing_lib["id"],
+        "name": existing_lib["name"],
+        "type": existing_lib["type"],
+        "folders": existing_lib["folders"],
+        "folderWatchMode": existing_lib.get("folderWatchMode", FOLDER_WATCH_AUTOMATIC),
+        "includeInDashboard": existing_lib.get("includeInDashboard", True),
+        "includeInSearch": existing_lib.get("includeInSearch", True),
+        "manageCollections": existing_lib.get("manageCollections", False),
+        "manageReadingLists": existing_lib.get("manageReadingLists", False),
+        "allowScrobbling": existing_lib.get("allowScrobbling", False),
+        "allowMetadataMatching": existing_lib.get("allowMetadataMatching", False),
+        "enableMetadata": existing_lib.get("enableMetadata", True),
+        "removePrefixForSortName": existing_lib.get("removePrefixForSortName", True),
+        "inheritWebLinksFromFirstChapter": existing_lib.get("inheritWebLinksFromFirstChapter", False),
+        "defaultLanguage": existing_lib.get("defaultLanguage") or "",
+        "metadataProvider": existing_lib.get("metadataProvider") or METADATA_PROVIDER_HARDCOVER,
+        "fileGroupTypes": file_groups,
+        "excludePatterns": merged,
     }
 
 
@@ -150,6 +182,7 @@ def sync_libraries(base_url, api_key, desired, scan_all=False, opener=None):
 
     created = []
     skipped = []
+    updated = []
     scan_ids = []
     scanned = []
 
@@ -159,6 +192,10 @@ def sync_libraries(base_url, api_key, desired, scan_all=False, opener=None):
         lib_type = item.get("type", LIBRARY_TYPE_BOOK)
         if name in by_name:
             skipped.append(name)
+            update_payload = build_update_payload(by_name[name])
+            if update_payload is not None:
+                api_request(opener, f"{base_url}/api/Library/update", method="POST", body=update_payload, token=token)
+                updated.append(name)
             if scan_all:
                 scan_ids.append(by_name[name]["id"])
                 scanned.append(name)
@@ -182,7 +219,7 @@ def sync_libraries(base_url, api_key, desired, scan_all=False, opener=None):
             token=token,
         )
 
-    return {"created": created, "skipped": skipped, "scanned": scanned}
+    return {"created": created, "skipped": skipped, "updated": updated, "scanned": scanned}
 
 
 def main():
@@ -200,6 +237,7 @@ def main():
     print(f"Kavita libraries synced at {base_url}:")
     print(f"  Created ({len(summary['created'])}): {', '.join(summary['created']) or 'none'}")
     print(f"  Already existed ({len(summary['skipped'])}): {', '.join(summary['skipped']) or 'none'}")
+    print(f"  Updated excludes ({len(summary['updated'])}): {', '.join(summary['updated']) or 'none'}")
     print(f"  Scan triggered ({len(summary['scanned'])}): {', '.join(summary['scanned']) or 'none'}")
 
 
