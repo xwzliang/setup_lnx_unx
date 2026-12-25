@@ -200,6 +200,22 @@ class KavitaInstallTests(unittest.TestCase):
             self.assertEqual(by_path["Trading/_inbox/New Book -- Jane Doe.txt"]["scope"], "Trading")
             self.assertEqual(by_path["Trading/_inbox/New Book -- Jane Doe.txt"]["suggested"], "Trading/New Book/New Book.txt")
 
+    def test_inbox_suggest_target_includes_year_when_available(self):
+        target = inbox.suggest_target(
+            "Story",
+            Path("Story/_inbox/example.epub"),
+            {"title": "The Art of Character", "authors": ["David Corbett"], "year": "2013"},
+        )
+        self.assertEqual(target, "Story/The Art of Character/The Art of Character - David Corbett (2013).epub")
+        no_dup_year = inbox.suggest_target(
+            "Papers",
+            Path("Papers/_inbox/paper.pdf"),
+            {"title": "Narrix (2026)", "authors": ["Chao Zhang"], "year": "2026"},
+        )
+        self.assertEqual(no_dup_year, "Papers/Narrix (2026)/Narrix (2026) - Chao Zhang.pdf")
+        self.assertEqual(inbox.extract_year_from_text("Author - Book (2019, Wiley).pdf"), "2019")
+        self.assertEqual(inbox.extract_year_from_text("No Year Here.pdf"), "")
+
     def test_sync_libraries_batches_multiple_scans(self):
         calls = []
 

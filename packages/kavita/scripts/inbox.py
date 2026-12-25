@@ -69,6 +69,13 @@ def init_inboxes(books_dir):
     return {"created": created, "existed": existed}
 
 
+def extract_year_from_text(text):
+    if not text:
+        return ""
+    matches = re.findall(r"(?<!\d)(1[89]\d{2}|20\d{2})(?!\d)", text)
+    return matches[0] if matches else ""
+
+
 def inspect_epub(path):
     issues = []
     try:
@@ -95,6 +102,17 @@ def inspect_epub(path):
             titles = [el.text.strip() for el in meta.findall("dc:title", ns) if el.text and el.text.strip()]
             creators = [el.text.strip() for el in meta.findall("dc:creator", ns) if el.text and el.text.strip()]
             langs = [el.text.strip() for el in meta.findall("dc:language", ns) if el.text and el.text.strip()]
+            date_els = meta.findall("dc:date", ns)
+            year = ""
+            # Prefer opf:event="publication", then first dc:date with a valid year
+            pub_dates = [el.text.strip() for el in date_els if el.text and el.attrib.get("{http://www.idpf.org/2007/opf}event") == "publication"]
+            for candidate in pub_dates + [el.text.strip() for el in date_els if el.text]:
+                y = extract_year_from_text(candidate)
+                if y:
+                    year = y
+                    break
+            if not year:
+                year = extract_year_from_text(path.stem)
             title = titles[0] if titles else ""
             if not title or title.lower() in ("test", "untitled") or title.isdigit():
                 issues.append(f"Suspicious/missing EPUB title: {title!r}")
@@ -107,11 +125,12 @@ def inspect_epub(path):
                 "ok": True,
                 "title": title,
                 "authors": creators,
+                "year": year,
                 "language": langs[0] if langs else "",
                 "issues": issues,
             }
     except Exception as exc:
-        return {"ok": False, "error": str(exc), "issues": [f"EPUB read error: {exc}"]}
+        return {"ok": False, "error": str(exc), "year": "", "issues": [f"EPUB read error: {exc}"]}
 
 
 def inspect_pdf(path):
@@ -120,7 +139,7 @@ def inspect_pdf(path):
         res = subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, timeout=15)
         if res.returncode != 0:
             err = res.stderr.strip()[:200]
-            return {"ok": False, "error": err, "issues": [f"pdfinfo failed: {err}"]}
+            return {"ok": False, "error": err, "year": "", "issues": [f"pdfinfo failed: {err}"]}
         info = {}
         for line in res.stdout.splitlines():
             if ":" in line:
@@ -128,19 +147,22 @@ def inspect_pdf(path):
                 info[k.strip()] = v.strip()
         title = info.get("Title", "")
         authors = [info["Author"]] if info.get("Author") else []
+        # Avoid PDF CreationDate (often scan/conversion date); extract year from filename only
+        year = extract_year_from_text(path.stem)
         if title and any(b in title.lower() for b in ("scanned image", "science journals", "pii:", "untitled")):
             issues.append(f"Noisy PDF title metadata: {title!r}")
         return {
             "ok": True,
             "title": title,
             "authors": authors,
+            "year": year,
             "pages": info.get("Pages", ""),
             "issues": issues,
         }
     except FileNotFoundError:
-        return {"ok": True, "title": "", "authors": [], "issues": ["pdfinfo not installed; skipped PDF metadata"]}
+        return {"ok": True, "title": "", "authors": [], "year": extract_year_from_text(path.stem), "issues": ["pdfinfo not installed; skipped PDF metadata"]}
     except Exception as exc:
-        return {"ok": False, "error": str(exc), "issues": [f"PDF read error: {exc}"]}
+        return {"ok": False, "error": str(exc), "year": "", "issues": [f"PDF read error: {exc}"]}
 
 
 def index_existing_books(books_dir):
@@ -168,6 +190,7 @@ def index_existing_books(books_dir):
 def suggest_target(scope, path, meta):
     title = (meta.get("title") or "").strip()
     authors = meta.get("authors") or []
+    year = (meta.get("year") or "").strip()
     if not title:
         raw = path.stem.split("--")[0].split("___")[0].strip()
         title = raw
@@ -175,6 +198,8 @@ def suggest_target(scope, path, meta):
     short_title = fs_safe(short_title)
     author_str = fs_safe(", ".join(authors[:2])) if authors else ""
     base = f"{short_title} - {author_str}" if author_str else short_title
+    if year and f"({year})" not in base:
+        base = f"{base} ({year})"
     ext = path.suffix.lower()
     lib_prefix = scope if scope != "root" else "<Library>"
     return f"{lib_prefix}/{short_title}/{base}{ext}"
@@ -223,6 +248,7 @@ def list_inboxes(books_dir):
                     "size": size,
                     "title": meta.get("title", ""),
                     "authors": meta.get("authors", []),
+                    "year": meta.get("year", ""),
                     "suggested": suggested,
                     "exact_duplicates": exact_dups,
                     "title_matches": title_matches,
@@ -237,7 +263,8 @@ def format_report(report):
     lines = [f"Inbox scan found {len(books)} book(s), {len(report['junk'])} macOS sidecar(s), {len(report['other'])} other file(s)."]
     for item in books:
         lines.append(f"\n[{item['scope']}] {item['path']} ({item['size']} bytes)")
-        lines.append(f"  Title: {item['title'] or '<missing>'} | Authors: {', '.join(item['authors']) or '<missing>'}")
+        year_part = f" | Year: {item['year']}" if item.get("year") else ""
+        lines.append(f"  Title: {item['title'] or '<missing>'} | Authors: {', '.join(item['authors']) or '<missing>'}{year_part}")
         lines.append(f"  Suggested: {item['suggested']}")
         if item["exact_duplicates"]:
             lines.append(f"  Exact duplicate of: {', '.join(item['exact_duplicates'])}")

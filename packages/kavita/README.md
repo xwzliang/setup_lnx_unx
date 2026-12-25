@@ -53,7 +53,8 @@ The recipe pins `ghcr.io/kareadita/kavita:0.9.2` by digest.
    | Trading | `/books/Trading` |
 
    Keep all non-identical formats and alternate editions together inside
-   `<Library>/<Title>/` (for example `.epub`, `.pdf`, and `(alt 1)` copies).
+   `<Library>/<Title>/` using the naming convention
+   `<Title> - <Author> (<Year>).<ext>` (omitting `(<Year>)` when unavailable).
    Kavita displays an `EPUB`/`PDF` format badge on each card and supports
    filtering by format (reading progress is tracked separately per format).
    Byte-identical duplicates are skipped during inbox triage.
