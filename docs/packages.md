@@ -118,7 +118,7 @@ Package availability depends on the OS release and configured repositories.
 | [jest](../packages/jest/package.json) | ubuntu: npm, debian: npm, macos: npm | — | Delightful JavaScript Testing |
 | [jq](../packages/jq/package.json) | ubuntu: apt, macos: brew, debian: apt | — | jq is like sed for JSON data - you can use it to slice and filter and map and transform structured data |
 | [karabiner-elements](../packages/karabiner-elements/package.json) | macos: brew | — | a powerful utility for keyboard customization |
-| [kavita](../packages/kavita/package.json) | 1 install script(s) | 1 configure/workflow script(s) | Self-hosted Kavita reading server for EPUB and PDF libraries |
+| [kavita](../packages/kavita/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Self-hosted Kavita reading server for EPUB and PDF libraries |
 | [keyboard](../packages/keyboard/package.json) | — | 4 configure/workflow script(s) | Keyboard |
 | [ktransformers](../packages/ktransformers/package.json) | — | 1 configure/workflow script(s) | Ktransformers |
 | [kubectl](../packages/kubectl/package.json) | ubuntu: brew, debian: brew, macos: brew | — | The Kubernetes command-line tool, kubectl, allows you to run commands against Kubernetes clusters |

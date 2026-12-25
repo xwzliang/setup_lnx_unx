@@ -55,6 +55,30 @@ The recipe pins `ghcr.io/kareadita/kavita:0.9.2` by digest.
    Keep archived alternate formats/editions under `/mnt/omv/books/_archive/`
    outside any Kavita library so Kavita does not create duplicate entries.
 
+## Persistent Library Management (API Key)
+
+To manage Kavita libraries repeatedly without sharing your password or storing
+secrets in Git, save a Kavita **Auth Key** (**User Settings → Manage Auth Keys**)
+to `~/.local/share/kavita/api.key` with mode `0600`:
+
+```sh
+install -d -m 700 ~/.local/share/kavita
+(umask 077 && read -rsp "Kavita Auth Key: " k && printf '%s\n' "$k" > ~/.local/share/kavita/api.key && echo)
+```
+
+Then preview and run `sync-libraries` to create any missing **Book** libraries
+matching top-level folders under `BOOKS_DIR` (skipping `_archive` and
+dot-prefixed entries) and trigger initial scans:
+
+```sh
+./setup run kavita --recipe sync-libraries
+./setup run kavita --recipe sync-libraries --apply
+```
+
+Add `--set SCAN_ALL=true` to also rescan libraries that already exist. Create
+`~/.local/share/kavita/libraries.json` if you want to override auto-discovery
+with an explicit list of `{"name", "folder", "type"}` entries.
+
 ## Clean macOS Sidecar Files
 
 Preview and remove `._*` AppleDouble and `.DS_Store` files written by macOS

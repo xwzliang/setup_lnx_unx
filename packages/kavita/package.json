@@ -49,6 +49,33 @@
           "default": "/mnt/omv/books"
         }
       }
+    },
+    "sync-libraries": {
+      "action": "run",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "script": "packages/kavita/scripts/manage_libraries.py",
+      "interpreter": "python3",
+      "description": "Create missing Kavita Book libraries from BOOKS_DIR using a saved Auth Key",
+      "effects": "Reads ~/.local/share/kavita/api.key (mode 0600), creates missing Book libraries in Kavita for top-level folders under BOOKS_DIR (skipping _archive and dotfiles), and triggers scans. Preserves existing libraries.",
+      "requires": [],
+      "parameters": {
+        "URL": {
+          "description": "Override Kavita base URL. Defaults to http://<KAVITA_ADDRESS>:<KAVITA_PORT> from ~/.local/share/kavita/.env."
+        },
+        "BOOKS_DIR": {
+          "description": "Override books directory to inspect for top-level library folders. Defaults to KAVITA_BOOKS_DIR from ~/.local/share/kavita/.env or /mnt/omv/books."
+        },
+        "API_KEY_FILE": {
+          "description": "Path to a mode-0600 file containing the Kavita Auth Key. Defaults to ~/.local/share/kavita/api.key."
+        },
+        "SCAN_ALL": {
+          "description": "Set to true to also trigger scans for libraries that already exist.",
+          "default": "false"
+        }
+      }
     }
   },
   "defaults": {
@@ -85,6 +112,14 @@
         "macos"
       ],
       "note": "Removes macOS ._* and .DS_Store sidecar files from the books directory."
+    },
+    {
+      "path": "packages/kavita/scripts/manage_libraries.py",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Persistent Auth Key-backed library creation and scan trigger."
     }
   ]
 }

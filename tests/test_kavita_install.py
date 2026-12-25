@@ -20,6 +20,11 @@ CLEAN_SPEC = importlib.util.spec_from_file_location("kavita_clean_junk", CLEAN_S
 clean = importlib.util.module_from_spec(CLEAN_SPEC)
 CLEAN_SPEC.loader.exec_module(clean)
 
+MANAGE_SCRIPT = ROOT_DIR / "packages/kavita/scripts/manage_libraries.py"
+MANAGE_SPEC = importlib.util.spec_from_file_location("kavita_manage_libraries", MANAGE_SCRIPT)
+manage = importlib.util.module_from_spec(MANAGE_SPEC)
+MANAGE_SPEC.loader.exec_module(manage)
+
 
 class KavitaInstallTests(unittest.TestCase):
     def test_rejects_public_ip_and_invalid_ports(self):
@@ -100,6 +105,59 @@ class KavitaInstallTests(unittest.TestCase):
             removed = clean.clean_junk(str(books))
             self.assertEqual(sorted(removed), [".DS_Store", "Story/Example/._book.epub"])
             self.assertTrue(keep.exists())
+
+    def test_read_api_key_enforces_mode_0600(self):
+        with TemporaryDirectory() as directory:
+            key_file = Path(directory) / "api.key"
+            key_file.write_text("secret-token\n")
+            key_file.chmod(0o644)
+            with self.assertRaisesRegex(ValueError, "insecure mode"):
+                manage.read_api_key(key_file)
+            key_file.chmod(0o600)
+            self.assertEqual(manage.read_api_key(key_file), "secret-token")
+
+    def test_discover_libraries_skips_archive_and_dotfiles(self):
+        with TemporaryDirectory() as directory:
+            books = Path(directory)
+            for name in ("Creativity", "Story", "_archive", ".hidden"):
+                (books / name).mkdir()
+            (books / "loose.pdf").write_text("x")
+            libs = manage.discover_libraries(str(books))
+            self.assertEqual(
+                libs,
+                [
+                    {"name": "Creativity", "folder": "/books/Creativity", "type": 2},
+                    {"name": "Story", "folder": "/books/Story", "type": 2},
+                ],
+            )
+
+    def test_sync_libraries_creates_missing_and_scans_only_new_by_default(self):
+        calls = []
+
+        def fake_api_request(_opener, url, method="GET", body=None, token=None):
+            calls.append((method, url, body, token))
+            if "/api/Plugin/authenticate" in url:
+                return 200, {"token": "jwt-123"}
+            if url.endswith("/api/Library/libraries"):
+                return 200, [{"id": 1, "name": "Creativity"}]
+            if url.endswith("/api/Library/create"):
+                return 200, {"id": 2, "name": body["name"]}
+            if "/api/Library/scan" in url:
+                return 200, None
+            raise AssertionError(f"Unexpected request: {method} {url}")
+
+        desired = [
+            {"name": "Creativity", "folder": "/books/Creativity", "type": 2},
+            {"name": "Story", "folder": "/books/Story", "type": 2},
+        ]
+        with patch.object(manage, "api_request", side_effect=fake_api_request):
+            summary = manage.sync_libraries("http://127.0.0.1:5000", "api-key", desired)
+
+        self.assertEqual(summary, {"created": ["Story"], "skipped": ["Creativity"], "scanned": ["Story"]})
+        create_call = next(c for c in calls if c[1].endswith("/api/Library/create"))
+        self.assertEqual(create_call[2]["folders"], ["/books/Story"])
+        self.assertEqual(create_call[2]["fileGroupTypes"], [2, 3])
+        self.assertEqual(create_call[2]["excludePatterns"], ["._*", ".DS_Store"])
 
 
 if __name__ == "__main__":
