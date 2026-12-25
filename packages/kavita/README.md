@@ -1,0 +1,79 @@
+# Install Kavita with Docker Compose
+
+Deploy [Kareadita/Kavita](https://github.com/Kareadita/Kavita) as a self-hosted
+EPUB and PDF reading server on Ubuntu or Debian using Docker Engine with Compose
+v2.
+
+## Deploy
+
+Preview first, then apply:
+
+```sh
+./setup install kavita --set BIND_ADDRESS=192.168.5.100 --set BOOKS_DIR=/mnt/omv/books
+./setup install kavita --set BIND_ADDRESS=192.168.5.100 --set BOOKS_DIR=/mnt/omv/books --apply
+```
+
+Defaults on first install:
+
+- `BIND_ADDRESS`: `127.0.0.1` (must be a private IPv4 address or loopback)
+- `PORT`: `5000`
+- `BOOKS_DIR`: `/mnt/omv/books` (mounted read-only at `/books` with `create_host_path: false`)
+- `TZ`: detected host timezone (falls back to `UTC`)
+
+Configuration and Kavita data (SQLite database, covers, caches, backups) live
+under `~/.local/share/kavita/`. Rerunning the recipe preserves the saved `.env`
+values and refuses to silently change the bind address, port, or books
+directory.
+
+The recipe pins `ghcr.io/kareadita/kavita:0.9.2` by digest.
+
+## Prerequisites
+
+- Ubuntu or Debian with Docker Engine and Docker Compose v2
+- `mountpoint` utility (checked when `BOOKS_DIR` is inside `/mnt/omv`)
+- Writable config directory at `~/.local/share/kavita` and readable `BOOKS_DIR`
+- When `BOOKS_DIR` is under `/mnt/omv`, the OMV share must be mounted first
+
+## First-Run Onboarding & Libraries
+
+1. Open `http://<BIND_ADDRESS>:<PORT>` in a browser and register the admin
+   account.
+2. Under **Admin Settings → Libraries**, create **Book** libraries pointing to
+   the category folders inside `/books` (never add loose files directly at a
+   library root):
+
+   | Library | Container folder |
+   | --- | --- |
+   | Creativity | `/books/Creativity` |
+   | Health | `/books/Health` |
+   | Papers | `/books/Papers` |
+   | Self-Development | `/books/Self-Development` |
+   | Social Science | `/books/Social Science` |
+   | Story | `/books/Story` |
+   | Trading | `/books/Trading` |
+
+   Keep archived alternate formats/editions under `/mnt/omv/books/_archive/`
+   outside any Kavita library so Kavita does not create duplicate entries.
+
+## Clean macOS Sidecar Files
+
+Preview and remove `._*` AppleDouble and `.DS_Store` files written by macOS
+Finder over SMB:
+
+```sh
+./setup run kavita --recipe clean-junk --set BOOKS_DIR=/mnt/omv/books
+./setup run kavita --recipe clean-junk --set BOOKS_DIR=/mnt/omv/books --apply
+```
+
+## Maintenance
+
+```sh
+cd ~/.local/share/kavita
+docker compose ps
+docker compose logs --tail=100 kavita
+```
+
+Before upgrading the pinned image tag and digest in
+`packages/kavita/scripts/compose.yaml`, back up `~/.local/share/kavita/config`
+and review the [Kavita release notes](https://github.com/Kareadita/Kavita/releases).
+Rerun `./setup install kavita --apply` to deploy the updated pin.

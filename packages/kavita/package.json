@@ -1,0 +1,90 @@
+{
+  "name": "kavita",
+  "description": "Self-hosted Kavita reading server for EPUB and PDF libraries",
+  "recipes": {
+    "docker-compose": {
+      "action": "install",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "script": "packages/kavita/scripts/install.py",
+      "interpreter": "python3",
+      "description": "Deploy Kareadita/Kavita with Docker Compose",
+      "effects": "Creates local config and .env in ~/.local/share/kavita, mounts the books directory read-only at /books, and starts Kavita on the selected private address and port (default 127.0.0.1:5000).",
+      "requires": [
+        "docker",
+        "mountpoint"
+      ],
+      "parameters": {
+        "BIND_ADDRESS": {
+          "description": "Private IPv4 address for port 5000 (or custom PORT). Defaults to 127.0.0.1 on first install and is retained on reruns."
+        },
+        "PORT": {
+          "description": "HTTP port for Kavita web UI. Defaults to 5000 on first install and is retained on reruns."
+        },
+        "BOOKS_DIR": {
+          "description": "Absolute host directory containing Kavita library folders. Defaults to /mnt/omv/books on first install and is retained on reruns."
+        },
+        "TZ": {
+          "description": "IANA timezone name (for example Asia/Shanghai). Defaults to the host timezone or UTC on first install and is retained on reruns."
+        }
+      }
+    },
+    "clean-junk": {
+      "action": "run",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "script": "packages/kavita/scripts/clean_junk.py",
+      "interpreter": "python3",
+      "description": "Remove macOS AppleDouble (._*) and .DS_Store files from the books directory",
+      "effects": "Deletes ._* and .DS_Store metadata sidecar files inside BOOKS_DIR; preserves all book files and folders.",
+      "requires": [],
+      "parameters": {
+        "BOOKS_DIR": {
+          "description": "Absolute directory to clean.",
+          "default": "/mnt/omv/books"
+        }
+      }
+    }
+  },
+  "defaults": {
+    "install": {
+      "ubuntu": "docker-compose",
+      "debian": "docker-compose"
+    }
+  },
+  "notes": [
+    "Requires Docker Engine with Compose v2. When BOOKS_DIR is under /mnt/omv, the OMV share must be mounted first. See packages/kavita/README.md for library layout, onboarding, backup, and upgrade details."
+  ],
+  "references": [
+    {
+      "path": "packages/kavita/scripts/compose.yaml",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Pinned ghcr.io/kareadita/kavita:0.9.2 Docker Compose definition."
+    },
+    {
+      "path": "packages/kavita/scripts/install.py",
+      "os": [
+        "ubuntu",
+        "debian"
+      ],
+      "note": "Kavita storage validation, .env persistence, and deployment script."
+    },
+    {
+      "path": "packages/kavita/scripts/clean_junk.py",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "note": "Removes macOS ._* and .DS_Store sidecar files from the books directory."
+    }
+  ]
+}
