@@ -159,6 +159,35 @@ class KavitaInstallTests(unittest.TestCase):
         self.assertEqual(create_call[2]["fileGroupTypes"], [2, 3])
         self.assertEqual(create_call[2]["excludePatterns"], ["._*", ".DS_Store"])
 
+    def test_sync_libraries_batches_multiple_scans(self):
+        calls = []
+
+        def fake_api_request(_opener, url, method="GET", body=None, token=None):
+            calls.append((method, url, body, token))
+            if "/api/Plugin/authenticate" in url:
+                return 200, {"token": "jwt-123"}
+            if url.endswith("/api/Library/libraries"):
+                return 200, []
+            if url.endswith("/api/Library/create"):
+                return 200, {"id": len(calls), "name": body["name"]}
+            if url.endswith("/api/Library/scan-multiple"):
+                return 200, None
+            raise AssertionError(f"Unexpected request: {method} {url}")
+
+        desired = [
+            {"name": "Creativity", "folder": "/books/Creativity", "type": 2},
+            {"name": "Story", "folder": "/books/Story", "type": 2},
+        ]
+        with patch.object(manage, "api_request", side_effect=fake_api_request):
+            summary = manage.sync_libraries("http://127.0.0.1:5000", "api-key", desired)
+
+        self.assertEqual(summary["created"], ["Creativity", "Story"])
+        self.assertEqual(summary["scanned"], ["Creativity", "Story"])
+        scan_calls = [c for c in calls if "scan" in c[1]]
+        self.assertEqual(len(scan_calls), 1)
+        self.assertTrue(scan_calls[0][1].endswith("/api/Library/scan-multiple"))
+        self.assertEqual(scan_calls[0][2]["force"], False)
+
 
 if __name__ == "__main__":
     unittest.main()

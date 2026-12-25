@@ -150,6 +150,7 @@ def sync_libraries(base_url, api_key, desired, scan_all=False, opener=None):
 
     created = []
     skipped = []
+    scan_ids = []
     scanned = []
 
     for item in desired:
@@ -159,8 +160,7 @@ def sync_libraries(base_url, api_key, desired, scan_all=False, opener=None):
         if name in by_name:
             skipped.append(name)
             if scan_all:
-                lib_id = by_name[name]["id"]
-                api_request(opener, f"{base_url}/api/Library/scan?libraryId={lib_id}", method="POST", token=token)
+                scan_ids.append(by_name[name]["id"])
                 scanned.append(name)
             continue
 
@@ -168,9 +168,19 @@ def sync_libraries(base_url, api_key, desired, scan_all=False, opener=None):
         _, result = api_request(opener, f"{base_url}/api/Library/create", method="POST", body=payload, token=token)
         created.append(name)
         if isinstance(result, dict) and result.get("id") is not None:
-            lib_id = result["id"]
-            api_request(opener, f"{base_url}/api/Library/scan?libraryId={lib_id}", method="POST", token=token)
+            scan_ids.append(result["id"])
             scanned.append(name)
+
+    if len(scan_ids) == 1:
+        api_request(opener, f"{base_url}/api/Library/scan?libraryId={scan_ids[0]}", method="POST", token=token)
+    elif len(scan_ids) > 1:
+        api_request(
+            opener,
+            f"{base_url}/api/Library/scan-multiple",
+            method="POST",
+            body={"ids": scan_ids, "force": False},
+            token=token,
+        )
 
     return {"created": created, "skipped": skipped, "scanned": scanned}
 
