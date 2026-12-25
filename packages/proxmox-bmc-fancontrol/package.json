@@ -1,0 +1,89 @@
+{
+  "name": "proxmox-bmc-fancontrol",
+  "description": "Fail-safe host-driven BMC PWM fan controller for Gigabyte MZ73-LM0 (AST2600)",
+  "notes": [
+    "Run directly on the physical Proxmox VE (Debian/Ubuntu) host as root with /dev/ipmi0 available and ipmitool installed.",
+    "Targets Gigabyte MZ73-LM0 (ASPEED AST2600 BMC, firmware 13.06.x) using OEM command 0x2e 0x10 0x0a 0x3c 0 64. Always verifies OEM support before enabling and restores BMC Auto Mode on stop, crash, or repeated IPMI errors.",
+    "Sensor IDs in scripts/pve-bmc-fancontrol.py are verified for MZ73-LM0-000; check ipmitool sdr before deploying to a different board."
+  ],
+  "references": [
+    {
+      "path": "packages/proxmox-bmc-fancontrol/scripts/pve-bmc-fancontrol.py",
+      "os": [
+        "debian",
+        "ubuntu"
+      ],
+      "note": "Host-driven PWM control daemon with 12s median CPU smoothing and multi-zone fail-safe curves."
+    },
+    {
+      "path": "packages/proxmox-bmc-fancontrol/scripts/pve-bmc-fancontrol.service",
+      "os": [
+        "debian",
+        "ubuntu"
+      ],
+      "note": "Systemd unit with ExecStopPost fail-safe restore to BMC Auto Mode."
+    },
+    {
+      "path": "packages/proxmox-bmc-fancontrol/scripts/install.sh",
+      "os": [
+        "debian",
+        "ubuntu"
+      ],
+      "note": "Installer/uninstaller entry point invoked by the recipes."
+    }
+  ],
+  "recipes": {
+    "install-daemon": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "ubuntu"
+      ],
+      "script": "packages/proxmox-bmc-fancontrol/scripts/install.sh",
+      "interpreter": "bash",
+      "description": "Install and enable the fail-safe BMC PWM fan control daemon",
+      "effects": "Verifies Gigabyte OEM IPMI fan command support, installs /usr/local/sbin/pve-bmc-fancontrol.py and /etc/systemd/system/pve-bmc-fancontrol.service, enables it on boot, and starts it. Restores BMC Auto Mode on exit.",
+      "requires": [
+        "python3",
+        "ipmitool",
+        "systemctl"
+      ],
+      "parameters": {},
+      "arguments": {
+        "prefix": [
+          "install"
+        ],
+        "minimum": 0,
+        "usage": ""
+      }
+    },
+    "uninstall": {
+      "action": "remove",
+      "os": [
+        "debian",
+        "ubuntu"
+      ],
+      "script": "packages/proxmox-bmc-fancontrol/scripts/install.sh",
+      "interpreter": "bash",
+      "description": "Stop and remove the BMC PWM fan control daemon and restore BMC Auto Mode",
+      "effects": "Disables and removes pve-bmc-fancontrol.service and /usr/local/sbin/pve-bmc-fancontrol.py, reloads systemd, and restores BMC Auto fan control mode.",
+      "requires": [
+        "systemctl"
+      ],
+      "parameters": {},
+      "arguments": {
+        "prefix": [
+          "uninstall"
+        ],
+        "minimum": 0,
+        "usage": ""
+      }
+    }
+  },
+  "defaults": {
+    "configure": {
+      "debian": "install-daemon",
+      "ubuntu": "install-daemon"
+    }
+  }
+}

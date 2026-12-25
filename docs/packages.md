@@ -190,6 +190,7 @@ Package availability depends on the OS release and configured repositories.
 | [progress](../packages/progress/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Linux tool to show progress for cp, mv, dd, ... |
 | [proxmox](../packages/proxmox/package.json) | 1 install script(s) | 1 configure/workflow script(s) | Build an unattended Proxmox VE installer and provision VM profiles |
 | [proxmox-autologin](../packages/proxmox-autologin/package.json) | — | 1 configure/workflow script(s) | Proxmox console autologin workflow |
+| [proxmox-bmc-fancontrol](../packages/proxmox-bmc-fancontrol/package.json) | — | 2 configure/workflow script(s) | Fail-safe host-driven BMC PWM fan controller for Gigabyte MZ73-LM0 (AST2600) |
 | [proxy](../packages/proxy/package.json) | — | 2 configure/workflow script(s) | Proxy |
 | [proxychains](../packages/proxychains/package.json) | macos: brew, ubuntu: apt, debian: apt | 1 configure/workflow script(s) | Proxychains |
 | [pulsemixer](../packages/pulsemixer/package.json) | ubuntu: pip, debian: pip | — | CLI and curses mixer for PulseAudio, useful to change ubuntu sound volume manually or via command. |
