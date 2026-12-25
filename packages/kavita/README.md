@@ -63,7 +63,7 @@ to `~/.local/share/kavita/api.key` with mode `0600`:
 
 ```sh
 install -d -m 700 ~/.local/share/kavita
-(umask 077 && read -rsp "Kavita Auth Key: " k && printf '%s\n' "$k" > ~/.local/share/kavita/api.key && echo)
+bash -c 'umask 077 && read -rsp "Kavita Auth Key: " k && printf "%s\n" "$k" > ~/.local/share/kavita/api.key && echo'
 ```
 
 Then preview and run `sync-libraries` to create any missing **Book** libraries

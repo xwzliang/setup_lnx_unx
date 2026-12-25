@@ -44,7 +44,7 @@ def read_api_key(key_path):
             f"Kavita Auth Key file not found: {path}\n"
             "Create an Auth Key in Kavita (User Settings -> Manage Auth Keys) and save it with mode 0600:\n"
             f"  install -d -m 700 {path.parent}\n"
-            f"  (umask 077 && read -rsp 'Kavita Auth Key: ' k && printf '%s\\n' \"$k\" > {path} && echo)"
+            f"  bash -c 'umask 077 && read -rsp \"Kavita Auth Key: \" k && printf \"%s\\n\" \"$k\" > {path} && echo'"
         )
     mode = stat.S_IMODE(path.stat().st_mode)
     if mode & 0o077:
