@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from setup_tool import catalog, recipes
+from setup_tool import catalog, python_env, recipes
 
 
 class UbuntuRecipes(unittest.TestCase):
@@ -131,10 +131,13 @@ class UbuntuRecipes(unittest.TestCase):
         ])
 
     def test_pip_workflows_check_the_cli_environment_before_launch(self):
+        conflict = self.root / "conflict"
+        conflict.write_text("blocked")
         for package, action, name in [("llm", "run", "llm-setup"),
                                       ("zotero", "install", "zotero-install")]:
             operation = recipes.select(self.items[package], action, "ubuntu", name)
-            with self.subTest(package=package), patch("sys.prefix", "/system"), \
+            with self.subTest(package=package), patch.object(python_env, "directory", return_value=conflict), \
+                    patch("sys.prefix", "/system"), \
                     patch("sys.base_prefix", "/system"), patch("subprocess.run") as run:
                 with self.assertRaisesRegex(catalog.SetupError, "virtual environment"):
                     recipes.preflight(operation, [], {})

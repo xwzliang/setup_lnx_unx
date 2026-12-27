@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from setup_tool import catalog, cli, managers, recipes
+from setup_tool import catalog, cli, managers, python_env, recipes
 from test_setup import invoke
 
 
@@ -92,11 +92,11 @@ class MigratedCatalogTests(unittest.TestCase):
                 patch.object(managers, "require") as require, patch("subprocess.run") as run, \
                 contextlib.redirect_stdout(io.StringIO()) as output:
             run.return_value.returncode = 0
+            prefix = [python_env.executable(), "-m", "pip", "install"]
             exec(compile(profile, recipe["script"], "exec"), {})
         self.assertIn("Skipping legacy docker-compose", output.getvalue())
         require.assert_called_once_with("pip")
         update, install = [call.args[0] for call in run.call_args_list]
-        prefix = [sys.executable, "-m", "pip", "install"]
         self.assertEqual(update, [*prefix, "pip>=20.3"])
         self.assertEqual(install[:7], [*prefix, "--upgrade", "--constraint", str(managers.MACOS_PY38_CONSTRAINTS)])
         self.assertIn("trepan3k!=1.5.1", managers.MACOS_PY38_CONSTRAINTS.read_text().splitlines())

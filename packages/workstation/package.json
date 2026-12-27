@@ -69,7 +69,7 @@
       ],
       "script": "packages/workstation/scripts/install/python3_modules_install.sh",
       "interpreter": "bash",
-      "description": "Install Python packages in the active virtual environment",
+      "description": "Install Python packages in the active or setup-managed virtual environment",
       "effects": "Installs the workstation pip packages. On macOS with Python 3.8, skips legacy docker-compose, updates pip if older than 20.3 and resolves compatible upgrades together.",
       "requires_venv": true,
       "requires": [],

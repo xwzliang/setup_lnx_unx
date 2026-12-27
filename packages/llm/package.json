@@ -20,7 +20,7 @@
       "script": "packages/llm/scripts/workflows/llm_setup.sh",
       "interpreter": "bash",
       "description": "llm setup",
-      "effects": "Installs Ollama using its upstream installer and vLLM in the active Python virtual environment.",
+      "effects": "Installs Ollama using its upstream installer and vLLM in the selected Python virtual environment.",
       "requires": [
         "curl"
       ],

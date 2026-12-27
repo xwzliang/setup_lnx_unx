@@ -51,7 +51,7 @@
       "script": "packages/comfyui/scripts/macos/comfyui/install.sh",
       "interpreter": "bash",
       "description": "install",
-      "effects": "Requires an active Python 3.10+ virtual environment. Requests Xcode tools, installs PyTorch and dependencies, and clones ComfyUI and its manager under ~/git/Downloads.",
+      "effects": "Requires Python 3.10+. Requests Xcode tools, installs PyTorch and dependencies in the selected virtual environment, and clones ComfyUI and its manager under ~/git/Downloads.",
       "requires": [
         "git",
         "xcode-select"
@@ -68,6 +68,7 @@
       "interpreter": "python3",
       "description": "verify",
       "effects": "Checks whether the installed PyTorch build can run a tensor operation on Apple's Metal backend.",
+      "requires_venv": true,
       "requires": [],
       "parameters": {}
     }

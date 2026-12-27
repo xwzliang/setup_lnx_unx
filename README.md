@@ -9,7 +9,7 @@ library. On older Macs where `python` is 2.7 and `python3` is 3.8.2, run
 The macOS recipes use the workstation's Python 3.8+ for local setup tasks.
 Remote hosts and installed software have their own requirements. In particular,
 the current [ComfyUI release](https://github.com/Comfy-Org/ComfyUI/blob/master/pyproject.toml)
-requires a Python 3.10+ virtual environment for `./setup install comfyui`.
+requires Python 3.10+ for `./setup install comfyui`.
 See [pip packages on older Macs](#pip-packages-on-older-macs) for version selection.
 
 ```sh
@@ -91,12 +91,9 @@ drivers use Ubuntu's recommendation and may need a reboot. The installer
 can register NVIDIA's container feed and restart Docker to enable the GPU
 runtime. It leaves Conda environments alone.
 
-Ubuntu 24.04 manages its system Python through APT. For pip packages, the
-LLM workflow and the Zotero installer, first enable virtual environments
-with `./setup install python3-venv --os ubuntu` (add `--apply` to install).
-Create an environment with `/usr/bin/python3 -m venv ~/.venvs/setup` and
-activate it with `source ~/.venvs/setup/bin/activate` before running
-`./setup`. The workstation package list includes `python3-venv`.
+Ubuntu 24.04 manages its system Python through APT. If virtual environment
+support is missing, preview `./setup install python3-venv --os ubuntu` and add
+`--apply` to install it. The workstation package list includes `python3-venv`.
 
 Preview the [Bitcoin Core source build](https://github.com/bitcoin/bitcoin/blob/master/doc/build-unix.md)
 with `./setup install bitcoin --os ubuntu`. It uses Git and sudo to fetch a
@@ -104,14 +101,26 @@ stable release and install Ubuntu build dependencies, including Qt 6.
 The build runs as your user, installs under `~/.local`, and stops if its
 versioned source directory already exists under `~/Downloads/bin`.
 
+## Python virtual environments
+
+On macOS, Ubuntu and Debian, pip installs and recipes marked `requires_venv`
+use the virtual environment running `./setup` if one is active. Otherwise
+`./setup` creates one on the first `--apply` and reuses it for that Python
+major and minor version. Python 3.8 uses `~/.venvs/setup38` and Python 3.12
+uses `~/.venvs/setup312`. Previews show the path without creating anything.
+
+Your `python3` needs `venv` and `ensurepip` to create a new environment.
+Setup leaves your shell and system Python unchanged. To use an installed
+tool outside setup, run it directly, for example `~/.venvs/setup38/bin/black`.
+If the selected environment is broken or has a different Python version,
+setup stops and preserves it. Repair it or move it aside before retrying.
+
 ## Pip packages on older Macs
 
-On macOS with Python 3.8, use a dedicated virtual environment. If
-`python3 --version` reports 3.8.2, the system `python` can stay at 2.7.
+If `python3 --version` reports 3.8.2, the system `python` can stay at 2.7.
+Run the following commands directly without activating an environment.
 
 ```sh
-python3 -m venv ~/.venvs/setup38
-source ~/.venvs/setup38/bin/activate
 ./setup install numpy                              # preview one package
 ./setup install numpy --apply                      # install or upgrade it
 ./setup run workstation --recipe python3-modules-install  # preview the full list
@@ -178,8 +187,8 @@ shell workflows. Running the CLI there requires an existing Python 3.8+.
 Other distributions are not silently treated as Ubuntu.
 
 Package manager methods install one selected package plus its dependencies.
-APT and Snap use `sudo`; Homebrew, npm, and Go use your account. The manager must
-already exist. Python package methods require an active virtual environment.
+APT and Snap use `sudo`; Homebrew, npm, and Go use your account. These managers
+must already exist. Setup manages the Python virtual environment for pip.
 APT, Brew, Snap, npm, and plain pip packages skip installed packages, except
 for pip upgrades on macOS with Python 3.8. Pip extras and Go version requests
 are resolved by their respective tools.

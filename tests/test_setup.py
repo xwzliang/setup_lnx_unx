@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from setup_tool import catalog, cli, configuration, managers
+from setup_tool import catalog, cli, configuration, managers, python_env
 
 
 def invoke(*args):
@@ -239,6 +239,8 @@ class ExecutionTests(unittest.TestCase):
 
 
 class AdapterTests(unittest.TestCase):
+    @patch.object(python_env, "prepare", lambda: None)
+    @patch.object(sys, "prefix", "/active-venv")
     @patch.object(sys, "version_info", (3, 12, 0))
     def test_all_managers_execute_only_the_selected_package(self):
         for method, expected in [
@@ -267,19 +269,19 @@ class AdapterTests(unittest.TestCase):
         with patch.object(managers, "capture", return_value=result):
             self.assertFalse(managers.installed({"manager": "npm", "package": "webpack"}))
 
-    def test_pip_requires_virtual_environment_and_resolves_extras(self):
-        with patch.object(managers.shutil, "which", return_value=sys.executable), patch.object(sys, "prefix", sys.base_prefix):
-            with self.assertRaisesRegex(catalog.SetupError, "virtual environment"):
-                managers.require("pip")
+    def test_pip_resolves_extras(self):
         with patch.object(managers, "capture", side_effect=AssertionError("must resolve extras")):
             self.assertFalse(managers.installed({"manager": "pip", "package": "python-lsp-server[all]"}))
 
+    @patch.object(python_env, "prepare", lambda: None)
+    @patch.object(sys, "prefix", sys.base_prefix)
     def test_mac_python38_previews_and_runs_compatible_upgrades(self):
-        pip = [sys.executable, "-m", "pip", "install"]
+        pip = [str(Path.home() / ".venvs/setup38/bin/python3"), "-m", "pip", "install"]
         with patch.object(sys, "version_info", (3, 8, 2)), patch.object(sys, "platform", "darwin"), \
                 patch.object(managers, "require"), patch("subprocess.run") as run:
             code, preview, error = invoke("install", "numpy", "--os", "macos")
             self.assertEqual(code, 0, error)
+            self.assertIn(pip[0], preview)
             self.assertIn("pip>=20.3", preview)
             self.assertIn("pip install --upgrade --constraint", preview)
             self.assertNotIn("--upgrade", invoke("install", "numpy", "--os", "ubuntu")[1])
@@ -290,6 +292,7 @@ class AdapterTests(unittest.TestCase):
                              [[*pip, "pip>=20.3"],
                               [*pip, "--upgrade", "--constraint", str(managers.MACOS_PY38_CONSTRAINTS), "numpy"]])
 
+    @patch.object(python_env, "prepare", lambda: None)
     def test_mac_python38_stops_if_pip_update_fails(self):
         with patch.object(sys, "version_info", (3, 8, 2)), patch.object(sys, "platform", "darwin"), \
                 patch.object(managers, "require"), patch("subprocess.run") as run:
@@ -304,7 +307,7 @@ class AdapterTests(unittest.TestCase):
                     patch.object(sys, "platform", platform), patch.object(managers, "capture") as read:
                 read.return_value.returncode = 0
                 self.assertTrue(managers.installed({"manager": "pip", "package": "numpy"}))
-                read.assert_called_once_with([sys.executable, "-m", "pip", "show", "numpy"])
+                read.assert_called_once_with([python_env.executable(), "-m", "pip", "show", "numpy"])
 
 
 class ConfigurationTests(unittest.TestCase):

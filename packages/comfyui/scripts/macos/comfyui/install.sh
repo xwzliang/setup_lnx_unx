@@ -1,7 +1,7 @@
 "$SETUP_PYTHON" -c '
 import sys
 if sys.version_info < (3, 10):
-    sys.exit("ComfyUI requires Python 3.10 or newer. Activate a compatible virtual environment and rerun ./setup.")
+    sys.exit("ComfyUI requires Python 3.10 or newer. Use a compatible python3 on PATH and rerun ./setup.")
 '
 
 xcode-select --install

@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 
-from . import configuration, managers
+from . import configuration, managers, python_env
 from .catalog import ROOT, SYSTEMS, SetupError, local_path
 
 ACTIONS = ("install", "configure", "run", "remove")
@@ -99,7 +99,7 @@ def select(item, action, target, choice=None, optional=False):
 def script_command(recipe, arguments):
     interpreter = recipe["interpreter"]
     if interpreter == "python3":
-        prefix = [sys.executable]
+        prefix = [python_env.executable() if recipe.get("requires_venv") else sys.executable]
     elif interpreter == "bash":
         prefix = ["bash", "-e", "-o", "pipefail"]
     elif interpreter == "sh":
@@ -120,6 +120,8 @@ def working_directory(recipe):
 
 def describe(operation, arguments, parameters, target=None):
     kind, recipe, name = operation
+    if (kind == "manager" and recipe["manager"] == "pip") or (kind == "script" and recipe.get("requires_venv")):
+        print("  " + python_env.description())
     if kind == "manager":
         for argv in managers.commands(recipe, target):
             print("  " + shlex.join(argv))
@@ -154,9 +156,13 @@ def preflight(operation, arguments, parameters, check_commands=True):
         raise SetupError(f"Recipe {name} requires arguments after --: {spec['usage']}")
     if not check_commands:
         return
+    interpreter = script_command(recipe, arguments)[0]
     if recipe.get("requires_venv"):
         managers.require("pip")
-    for executable in [script_command(recipe, arguments)[0], *recipe["requires"]]:
+        if recipe["interpreter"] == "python3":
+            # The managed interpreter may not exist until execution.
+            interpreter = sys.executable
+    for executable in [interpreter, *recipe["requires"]]:
         if not shutil.which(executable):
             raise SetupError(f"Recipe {name} requires '{executable}'; it will not be installed automatically.")
     if recipe.get("bash_min_version"):
@@ -172,13 +178,19 @@ def execute(operation, arguments, parameters, target):
     elif kind == "builtin":
         configuration.configure(recipe)
     else:
-        environment = os.environ.copy()
+        if recipe.get("requires_venv"):
+            python_env.prepare()
+            environment = python_env.environment()
+            python = python_env.executable()
+        else:
+            environment = os.environ.copy()
+            python = sys.executable
         # Only declared, namespaced parameters enter the script environment.
         for key, param in recipe["parameters"].items():
             environment.pop("SETUP_" + key, None)
             if key in parameters or "default" in param:
                 environment["SETUP_" + key] = parameters.get(key, param.get("default", ""))
-        environment.update(SETUP_REPO_ROOT=str(ROOT), SETUP_PYTHON=sys.executable, SETUP_OS=target)
+        environment.update(SETUP_REPO_ROOT=str(ROOT), SETUP_PYTHON=python, SETUP_OS=target)
         result = subprocess.run(script_command(recipe, arguments), cwd=working_directory(recipe),
                                 env=environment, check=False)
         if result.returncode:

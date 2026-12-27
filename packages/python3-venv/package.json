@@ -8,6 +8,6 @@
     }
   },
   "notes": [
-    "Enables /usr/bin/python3 -m venv with pip. Create and activate an environment before running pip-based recipes."
+    "Enables /usr/bin/python3 -m venv with pip. Setup creates a virtual environment automatically when a pip install needs one."
   ]
 }

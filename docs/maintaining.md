@@ -17,8 +17,8 @@ An `install` object maps OS names to one preferred manager method:
 ```
 
 Supported managers: `apt`, `brew`, `snap`, `pip`, `npm`, `go`. Options are restricted
-to `--cask` for Brew and `--classic`/`--edge` for Snap. Managers must already exist;
-pip requires an active virtual environment. OS mappings are explicit, with no
+to `--cask` for Brew and `--classic`/`--edge` for Snap. Setup uses the active or
+managed virtual environment for pip. Other managers must already exist. OS mappings are explicit, with no
 Ubuntu inheritance for derivatives. Validate changed package names against the
 relevant upstream registry.
 
@@ -55,8 +55,11 @@ point to a recipe supporting the same action and OS. Multiple alternatives witho
 a default are an error, never an invitation to run every recipe.
 
 Set `"requires_venv": true` on recipes that install Python packages with
-`"$SETUP_PYTHON" -m pip`. Preflight checks the CLI interpreter and pip before
-the script runs, using the same rules as native pip methods.
+`"$SETUP_PYTHON" -m pip` or import those packages. Like native pip methods,
+these recipes use the active virtual environment or a per-version environment
+under `~/.venvs/`. Only execution may create it. The runner sets `SETUP_PYTHON`,
+`VIRTUAL_ENV` and `PATH` for the child process and runs Python recipes with
+the selected interpreter. Other recipes use the CLI interpreter.
 
 Scripts must resolve inside their owning package directory or its matching
 `setup_<name>/` workflow directory. Interpreters are `bash` (with

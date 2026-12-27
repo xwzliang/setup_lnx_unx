@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 
+from . import python_env
 from .catalog import ROOT, SetupError
 
 MACOS_PY38_CONSTRAINTS = ROOT / "packages/workstation/scripts/install/macos-python38-constraints.txt"
@@ -18,7 +19,7 @@ def macos_python38(target=None):
 
 def pip_upgrade_commands(packages):
     # Python 3.8.2 bundles pip 19.2.3, before the backtracking resolver.
-    pip = [sys.executable, "-m", "pip", "install"]
+    pip = [python_env.executable(), "-m", "pip", "install"]
     return [[*pip, "pip>=20.3"],
             [*pip, "--upgrade", "--constraint", str(MACOS_PY38_CONSTRAINTS), *packages]]
 
@@ -26,12 +27,13 @@ def pip_upgrade_commands(packages):
 def commands(method, target=None):
     manager, package = method["manager"], method["package"]
     options = method.get("options", [])
-    if manager == "pip" and macos_python38(target):
-        return pip_upgrade_commands([package])
+    if manager == "pip":
+        if macos_python38(target):
+            return pip_upgrade_commands([package])
+        return [[python_env.executable(), "-m", "pip", "install", package]]
     argv = {
         "apt": ["sudo", "apt-get", "install", "-y", package],
         "brew": ["brew", "install", *options, package],
-        "pip": [sys.executable, "-m", "pip", "install", package],
         "npm": ["npm", "install", "--global", package],
         "go": ["go", "install", package],
         "snap": ["sudo", "snap", "install", *options, package],
@@ -53,10 +55,7 @@ def require(manager):
     if manager in {"apt", "snap"} and not shutil.which("sudo"):
         raise SetupError("sudo is required for this installation method")
     if manager == "pip":
-        if sys.prefix == sys.base_prefix:
-            raise SetupError("Python packages require an active virtual environment. Activate one and rerun ./setup.")
-        if capture([sys.executable, "-m", "pip", "--version"]).returncode:
-            raise SetupError("pip is missing from the active Python environment")
+        python_env.check_destination()
 
 
 def installed(method):
@@ -82,7 +81,7 @@ def installed(method):
         # Let pip resolve upgrades, extras and constraints even when the base package exists.
         if macos_python38() or re.search(r"[\[=<>]", package):
             return False
-        result = capture([sys.executable, "-m", "pip", "show", package])
+        result = capture([python_env.executable(), "-m", "pip", "show", package])
         return result.returncode == 0
     # go install is the resolver for @version/@latest. Never infer installation
     # from an unrelated executable with the same basename on PATH.
@@ -90,7 +89,7 @@ def installed(method):
 
 
 def run_commands(manager, plan):
-    environment = os.environ.copy()
+    environment = python_env.environment() if manager == "pip" else os.environ.copy()
     if manager == "brew":
         environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
     for argv in plan:
@@ -101,6 +100,8 @@ def run_commands(manager, plan):
 
 def install(method):
     require(method["manager"])
+    if method["manager"] == "pip":
+        python_env.prepare()
     if installed(method):
         print(f"Already installed: {method['package']} ({method['manager']}); skipped.")
         return
