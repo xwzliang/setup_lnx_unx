@@ -9,6 +9,33 @@
     "debian": {
       "manager": "apt",
       "package": "openssh-server"
+    },
+    "macos": {
+      "manager": "brew",
+      "package": "openssh"
+    }
+  },
+  "recipes": {
+    "enable-remote-login": {
+      "action": "configure",
+      "os": [
+        "macos"
+      ],
+      "script": "packages/openssh-server/scripts/macos/enable_remote_login.sh",
+      "interpreter": "bash",
+      "description": "Enable macOS Remote Login (built-in sshd)",
+      "effects": "Checks Remote Login status and enables macOS's built-in OpenSSH server (com.openssh.sshd) using sudo systemsetup. Does not modify sshd_config or switch Remote Login to the Homebrew sshd binary.",
+      "requires": [
+        "sudo",
+        "systemsetup",
+        "launchctl"
+      ],
+      "parameters": {}
+    }
+  },
+  "defaults": {
+    "configure": {
+      "macos": "enable-remote-login"
     }
   },
   "references": [
@@ -18,12 +45,21 @@
         "ubuntu"
       ],
       "note": "Original package list; do not run the entire list to install this package."
+    },
+    {
+      "path": "packages/openssh-server/scripts/macos/enable_remote_login.sh",
+      "os": [
+        "macos"
+      ],
+      "note": "Enables macOS built-in Remote Login (com.openssh.sshd); does not switch Remote Login to the Homebrew sshd binary."
     }
   ],
   "aliases": [
     "sshd"
   ],
   "notes": [
-    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
+    "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign.",
+    "On macOS, `brew install openssh` installs Homebrew's OpenSSH client and server alongside the system binaries; it does not replace or enable Remote Login. Run `./setup configure openssh-server --os macos --apply` (or `./setup setup openssh-server --os macos --apply`) to enable macOS's built-in Remote Login (`com.openssh.sshd`).",
+    "On modern macOS (Monterey and later), `systemsetup -setremotelogin on` may require Full Disk Access for your terminal app. If enabling via CLI is blocked, turn on System Settings > General > Sharing > Remote Login."
   ]
 }

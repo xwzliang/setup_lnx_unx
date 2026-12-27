@@ -169,7 +169,7 @@ Package availability depends on the OS release and configured repositories.
 | [opencode](../packages/opencode/package.json) | 1 install script(s) | 2 configure/workflow script(s) | OpenCode CLI with authenticated Home GPU inference over HTTPS |
 | [openjdk@8](../packages/openjdk@8/package.json) | macos: brew | — | Install old java 8 for some programs |
 | [openmediavault](../packages/openmediavault/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Install and configure OpenMediaVault on Proxmox |
-| [openssh-server](../packages/openssh-server/package.json) | ubuntu: apt, debian: apt | — | A powerful collection of tools for remote control |
+| [openssh-server](../packages/openssh-server/package.json) | ubuntu: apt, debian: apt, macos: brew | 1 configure/workflow script(s) | A powerful collection of tools for remote control |
 | [openwrt](../packages/openwrt/package.json) | 4 install script(s) | 22 configure/workflow script(s) | Install ImmortalWrt and manage OpenWrt routers and OpenClash |
 | [openwrt-certificate](../packages/openwrt-certificate/package.json) | — | 1 configure/workflow script(s) | Openwrt certificate |
 | [p7zip](../packages/p7zip/package.json) | ubuntu: apt | — | p7zip is the Unix command-line port of 7-Zip, a file archiver that handles the 7z format which features very high compression ratios |
