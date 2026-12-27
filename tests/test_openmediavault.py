@@ -44,6 +44,14 @@ def gpt_devices():
 
 
 class OpenMediaVaultTests(unittest.TestCase):
+    def test_python38_validates_compiled_system_timezones(self):
+        with patch.dict(sys.modules, {"zoneinfo": None}):
+            for name in ("Asia/Singapore", "UTC"):
+                self.assertTrue(install.valid_timezone(name), name)
+            for name in ("", "Asia", "Asia/Missing", "../UTC", "/etc/localtime",
+                         "Asia/../UTC", "Asia//Singapore", "zone.tab"):
+                self.assertFalse(install.valid_timezone(name), name)
+
     def test_hardware_override_keeps_the_recorded_sata_slots_and_boot_order(self):
         self.assertEqual(install.vm_hardware(None)["boot_slot"], "scsi0")
         hardware = {"boot_slot": "sata0", "boot_order": "sata0;ide2;net0", "disk_options": ""}
@@ -117,7 +125,10 @@ class OpenMediaVaultTests(unittest.TestCase):
                 call("pve", "blkid", "-p", "-o", "export", "--", partition),
             ])
             remote.return_value.stdout = f"PTTYPE=gpt\nPTUUID={GPT.upper()}\n"
-            self.assertEqual(install.sata1_disk_identity("pve", f"sata1: {partition}"), {"ptuuid": GPT})
+            for prefix in ("", "file=", "volume="):
+                with self.subTest(prefix=prefix):
+                    identity = install.sata1_disk_identity("pve", f"sata1: {prefix}{partition}")
+                    self.assertEqual(identity, {"ptuuid": GPT})
             remote.reset_mock()
             with self.assertRaisesRegex(install.InstallError, "writable raw partition"):
                 install.sata1_disk_identity("pve", "sata1: local-lvm:vm-102-disk-1")

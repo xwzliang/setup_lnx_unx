@@ -13,7 +13,7 @@ router advertisements. The built-in packages include LuCI. Use
 `--password-file` for unattended setup, or enter the root password at the
 private prompt. Use `--ssh-public-key` to select a different public key.
 
-Run these commands from the repository root with Python 3.9+ and OpenSSH.
+Run these commands from the repository root with Python 3.8+ and OpenSSH.
 For password setup, use OpenSSL with `openssl passwd -6` support. Image
 preparation runs on Linux with `sfdisk` (util-linux/fdisk) and e2fsprogs. On
 macOS, use a Linux SSH builder. The `proxmox` command uses the Proxmox host as

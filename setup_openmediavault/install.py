@@ -18,7 +18,6 @@ import tarfile
 import tempfile
 import time
 from urllib.parse import quote
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 HERE = Path(__file__).resolve().parent
 STATE = "/var/lib/setup-omv"
@@ -309,7 +308,10 @@ def sata1_disk_identity(host, config):
     if drive is None:
         raise InstallError("Attach the existing physical data partition to sata1 first.")
     volume, *fields = drive[1].split(",")
-    path = volume.removeprefix("file=").removeprefix("volume=")
+    path = volume
+    for prefix in ("file=", "volume="):
+        if path.startswith(prefix):
+            path = path[len(prefix):]
     options = dict(field.split("=", 1) for field in fields if "=" in field)
     if (not re.fullmatch(r"/dev/disk/by-partuuid/[A-Fa-f0-9-]+", path)
             or options.get("format", "raw") != "raw" or options.get("media", "disk") != "disk"
@@ -365,6 +367,26 @@ def between(minimum, maximum):
     return parse
 
 
+def valid_timezone(name):
+    try:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    except ImportError:
+        # Python 3.8 has no zoneinfo. Check the system's compiled IANA data.
+        if any(part in ("", ".", "..") for part in name.split("/")):
+            return False
+        path = Path("/usr/share/zoneinfo") / name
+        try:
+            with path.open("rb") as zone:
+                return zone.read(4) == b"TZif"
+        except OSError:
+            return False
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return False
+    return True
+
+
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="operation", required=True)
@@ -415,9 +437,7 @@ def arguments():
             parser.error("The mergerfs data disk must be at least 8 GiB, or 0 to skip it.")
         if args.provision_tag is not None and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.provision_tag):
             parser.error("Invalid --provision-tag.")
-        try:
-            ZoneInfo(args.timezone)
-        except (ZoneInfoNotFoundError, ValueError):
+        if not valid_timezone(args.timezone):
             parser.error("Use an IANA time zone such as Asia/Singapore.")
     return args
 

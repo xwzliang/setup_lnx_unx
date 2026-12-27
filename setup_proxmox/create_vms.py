@@ -217,7 +217,7 @@ def prepare_disk(target, asset, stage, args):
     target.upload(source, archive)
     target.verify(archive, asset["sha256"])
     target.run("xz", "-d", "--", archive)
-    path = archive.removesuffix(".xz")
+    path = archive[:-3] if archive.endswith(".xz") else archive
     info = target.json("qemu-img", "info", "--output=json", path)
     if info["format"] != "qcow2" or info.get("backing-filename"):
         raise CreateError("Expected a standalone qcow2 boot image.")

@@ -42,7 +42,7 @@ def rpc_response(response, identifier):
             break
         line = line.rstrip(b"\r\n")
         if line.startswith(b"data:"):
-            event.append(line[5:].removeprefix(b" "))
+            event.append(line[6:] if line.startswith(b"data: ") else line[5:])
         elif not line and event:
             message = json.loads(b"\n".join(event))
             if isinstance(message, dict) and message.get("id") == identifier:

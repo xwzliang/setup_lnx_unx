@@ -126,7 +126,7 @@ class Installer:
     def __init__(self, args, control):
         self.args = args
         self.payload = Path(__file__).with_name("openclash-killswitch.sh")
-        self.target = "root@" + args.router.removeprefix("root@")
+        self.target = args.router if args.router.startswith("root@") else "root@" + args.router
         self.ssh = ["ssh", "-p", str(args.port), "-o", "ConnectTimeout=10",
                     "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3",
                     "-o", "ControlMaster=auto", "-o", "ControlPersist=600",
@@ -221,7 +221,7 @@ class Installer:
             # Validate the archive before confirming the router installation.
             with tarfile.open(temporary, "r:gz") as tar:
                 expected = Path(path).name + "/restore.tar.gz"
-                if expected not in {m.name.removeprefix("./") for m in tar.getmembers()}:
+                if not any(m.name in (expected, "./" + expected) for m in tar.getmembers()):
                     raise RuntimeError("Downloaded backup lacks restoration archive")
             os.replace(temporary, archive)
         finally:

@@ -100,7 +100,8 @@ def release(arch):
 def normalize_version(value):
     if value == 'latest':
         return value
-    value = value.removeprefix('v')
+    if value.startswith('v'):
+        value = value[1:]
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', value):
         raise ValueError('Version must be latest or a release version, e.g. 1.19.33')
     return value

@@ -48,6 +48,16 @@ class VmProfileTests(unittest.TestCase):
         self.assertFalse(any(c.args[0] == "qm" for c in target.run.call_args_list))
         self.assertFalse(any(c.args[0] == "pvesm" for c in target.run.call_args_list))
 
+    def test_prepare_disk_inspects_the_decompressed_image(self):
+        target = Mock()
+        target.json.return_value = {"format": "qcow2", "virtual-size": 4096}
+        asset = {"path": "images/haos.qcow2.xz", "sha256": "fixture"}
+        args = SimpleNamespace(image_dir=[], cache_dir=Path("cache"))
+        with patch.object(vms, "find_media", return_value=Path(asset["path"])):
+            result = vms.prepare_disk(target, asset, "/stage", args)
+        self.assertEqual(result, ("/stage/haos.qcow2", 4096))
+        target.json.assert_called_once_with("qemu-img", "info", "--output=json", "/stage/haos.qcow2")
+
     def test_appliance_import_uses_a_new_identity_and_sets_boot_last(self):
         self.args.profiles = ["ha"]
         self.args.vmid = 106

@@ -1,10 +1,11 @@
 # Install OpenMediaVault on Proxmox
 
-Run the installer from macOS or Linux with Python 3.9+, OpenSSH, and a
+Run the installer from macOS or Linux with Python 3.8+, OpenSSH, and a
 public key for this workstation. The Proxmox SSH alias must resolve to root
 on the target x86-64 node. The workstation needs internet access for an
 image download. The guest needs internet access for packages and DHCP
-on its bridge. Use a trusted LAN during first boot.
+on its bridge. Use a trusted LAN during first boot. Python 3.8 checks the
+requested time zone against the system files in `/usr/share/zoneinfo`.
 
 ```sh
 ./setup install openmediavault --apply -- --vmid 106 --name omv-new

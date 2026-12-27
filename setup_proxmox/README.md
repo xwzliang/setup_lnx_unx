@@ -168,7 +168,7 @@ Machine profiles without a `vm_setup` object keep the host-only workflow.
 ## Create the existing VM profiles on a new node
 
 After Proxmox is running, use `create_vms.py` from macOS or Linux with
-Python 3.9+, OpenSSH, curl, and root SSH access to the target node. The
+Python 3.8+, OpenSSH, curl, and root SSH access to the target node. The
 defaults in [vm_profiles.json](vm_profiles.json) reproduce the names and
 virtual hardware of the existing VMs.
 

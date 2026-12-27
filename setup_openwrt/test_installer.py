@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -68,6 +69,27 @@ class InstallerTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.payload = Path(self.directory.name)/"payload.sh"
         self.payload.write_text("#!/bin/sh\nexit 0\n")
+
+    def test_backup_accepts_only_the_expected_restore_path(self):
+        args = argparse.Namespace(router="root@router", port=22, backup_dir=Path(self.directory.name))
+        installer = Installer(args, Path(self.directory.name) / "control")
+        self.assertEqual(installer.target, "root@router")
+        installer.router_ip = "192.168.5.1"
+        folder = "openclash-killswitch-backup-20261201-123456"
+
+        def download(command, *, stdout, **kwargs):
+            with tarfile.open(fileobj=stdout, mode="w:gz") as archive:
+                archive.addfile(tarfile.TarInfo(prefix + folder + "/restore.tar.gz"))
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(installer, "remote", return_value="/root/" + folder), patch(
+            "subprocess.run", side_effect=download
+        ):
+            for prefix in ("", "./"):
+                self.assertTrue(installer.backup().is_file())
+            prefix = "../"
+            with self.assertRaisesRegex(RuntimeError, "lacks restoration archive"):
+                installer.backup()
 
     def test_confirms_only_after_verification_and_backup(self):
         instance = FakeInstaller(self.payload)

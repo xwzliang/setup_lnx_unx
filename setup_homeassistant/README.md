@@ -105,7 +105,7 @@ package, and the Mac mini display package. Plaintext YAML is editable in
 `automations/worktree/`, which Git ignores. Keep edits here and use the Home Assistant
 UI to view automations, run them, or change their runtime enabled state.
 
-The workstation needs Python 3.9+, OpenSSH, and [age](https://age-encryption.org/).
+The workstation needs Python 3.8+, OpenSSH, and [age](https://age-encryption.org/).
 The HAOS SSH login needs Python with PyYAML, passwordless `sudo`, and the
 existing Supervisor token environment. The default local age identity is
 `~/.local/share/homeassistant-automations/identity.txt`. Back up that file
@@ -246,7 +246,7 @@ invoking them.
 
 ## Migrate an existing installation
 
-Use `migrate.py` on your Mac or a Linux workstation with Python 3.9 or newer.
+Use `migrate.py` on your Mac or a Linux workstation with Python 3.8 or newer.
 It uses the existing `ha` SSH alias to create a full encrypted Supervisor
 backup. On a fresh HAOS installation it uploads the archive and restores the
 Home Assistant configuration, integration entries, dashboards, automations,

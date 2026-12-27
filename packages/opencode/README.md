@@ -5,7 +5,7 @@ will edit files and run tools. Prompts, file context and tool results go to the
 inference server. Only connect to a trusted server. Keep one key per device.
 
 The recipes support Ubuntu, Debian and macOS on x86-64 or ARM64. Use Python
-3.9+, curl and, for remote enrollment, OpenSSH scp. You need access to the
+3.8+, curl and, for remote enrollment, OpenSSH scp. You need access to the
 gateway's HTTPS port and either the SSH export or a local copy. The installer
 verifies the SHA-256 of the matching [OpenCode 2.6.4 release](https://github.com/anomalyco/opencode/releases/tag/v2.6.4).
 It requires no root privileges.

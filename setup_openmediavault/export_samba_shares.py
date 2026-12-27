@@ -24,6 +24,10 @@ else:
 MERGERFS_TYPES = {"mergerfs", "fuse.mergerfs"}
 
 
+def within(path, root):
+    return path == root or root in path.parents
+
+
 def read_model(host, model):
     rows = json.loads(omv.remote(host, "sudo", "-n", "omv-confdbadm", "read", model).stdout)
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
@@ -71,7 +75,7 @@ def mergerfs_branch(mount_id, pools, root):
         if not path.is_absolute() or ".." in path.parts or any(char in directory for char in "*?[]\\"):
             raise omv.InstallError("The Samba share uses a mergerfs branch that cannot be mapped to a single disk.")
         branches.append((path, mode))
-    selected = [(path, mode) for path, mode in branches if path.is_relative_to(root)]
+    selected = [(path, mode) for path, mode in branches if within(path, root)]
     if not selected:
         return None
     if len(branches) != 1 or selected[0][1] == "NC":
@@ -98,7 +102,7 @@ def share_path(folder, mount, data, pools, mounts):
         raise omv.InstallError(f"The shared folder {folder['name']!r} has an invalid directory.")
     directory, mode = branch
     resolved = directory / path
-    if any(other.is_relative_to(root) and (resolved.is_relative_to(other) or other.is_relative_to(resolved))
+    if any(within(other, root) and (within(resolved, other) or within(other, resolved))
            for other in (PurePosixPath(entry["dir"]) for entry in mounts if entry["uuid"] != data["uuid"])):
         raise omv.InstallError(f"The shared folder {folder['name']!r} crosses another mount on sata1.")
     return resolved.relative_to(root).as_posix(), mode == "RO"

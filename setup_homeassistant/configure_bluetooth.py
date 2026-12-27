@@ -500,10 +500,11 @@ def main(argv: list[str] | None = None) -> int:
             ["python3", "-", "apply" if apply_changes else "dry-run"],
             input_text=PVE_BLACKLIST_BTUSB_SCRIPT,
         ).stdout.strip()
-        if btusb_status.startswith("changed:"):
-            print(f"Proxmox host btusb: {btusb_status.removeprefix('changed:')}.")
-        elif btusb_status.startswith("would:"):
-            print(f"Would configure Proxmox host btusb: {btusb_status.removeprefix('would:')}.")
+        status, separator, detail = btusb_status.partition(":")
+        if separator and status == "changed":
+            print(f"Proxmox host btusb: {detail}.")
+        elif separator and status == "would":
+            print(f"Would configure Proxmox host btusb: {detail}.")
 
     vm_config = parse_qm_config(run_pve(pve_host, ["qm", "config", str(vmid)]).stdout)
     current_usb_value = vm_config.get(args.usb_slot)

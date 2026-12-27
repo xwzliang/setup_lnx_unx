@@ -46,6 +46,12 @@ class MCPCheckTests(unittest.TestCase):
             )
             return self.check.list_tools()
 
+    def test_event_data_accepts_optional_space_after_colon(self):
+        stream = BytesIO(b'data:{"id": 1,\ndata: "result": {}}\n\n')
+        stream.headers = Message()
+        stream.headers["Content-Type"] = "text/event-stream"
+        self.assertEqual(check_mcp.rpc_response(stream, 1), {"id": 1, "result": {}})
+
     def test_negotiates_session_and_lists_all_tools_from_json_and_sse(self):
         first = {"jsonrpc": "2.0", "id": 2, "result": {"tools": [{"name": "first"}], "nextCursor": "next"}}
         second = {"jsonrpc": "2.0", "id": 3, "result": {"tools": [{"name": "second"}]}}

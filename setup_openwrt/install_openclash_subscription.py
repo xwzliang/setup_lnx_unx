@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert named .env subscriptions and install them through SSH (Python 3.9+)."""
+"""Convert named .env subscriptions and install them through SSH (Python 3.8+)."""
 import argparse
 from pathlib import Path
 import re

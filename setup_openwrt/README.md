@@ -42,7 +42,7 @@ packages, or changes to OpenClash's TUN/table behavior require revalidation.
 
 ## Install from your computer (recommended)
 
-Run from an IPv4 LAN computer with Python **3.9+**, OpenSSH, and curl. OpenClash
+Run from an IPv4 LAN computer with Python **3.8+**, OpenSSH, and curl. OpenClash
 must already be configured and working in the supported legacy fw3/TUN mode.
 The installer uses normal SSH authentication and host-key verification; it does
 not require SFTP or SCP support on the router.
@@ -295,7 +295,7 @@ of your current working directory). It fetches each source URL with `User-Agent:
 `Quantumultx` if the fetch fails, then passes the private downloaded file to the
 router's subconverter to apply the template, validates the YAML and runs the installed
 Clash core's configuration check, then installs the converted configs in OpenClash.
-It needs Python 3.9+ and SSH locally, and the existing OpenClash, curl, Ruby, flock,
+It needs Python 3.8+ and SSH locally, and the existing OpenClash, curl, Ruby, flock,
 and subconverter deployment on the router. Run `./install_subconverter.sh` first
 when setting up another router. No new Docker image is needed.
 
