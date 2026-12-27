@@ -1,0 +1,43 @@
+{
+  "name": "homebrew",
+  "description": "Homebrew package manager for macOS",
+  "aliases": [
+    "brew"
+  ],
+  "install": {},
+  "recipes": {
+    "install-homebrew": {
+      "action": "install",
+      "os": [
+        "macos"
+      ],
+      "script": "packages/homebrew/scripts/macos/install_homebrew.sh",
+      "interpreter": "bash",
+      "description": "Install Homebrew on macOS using the official installer",
+      "effects": "Checks for an existing brew binary; if missing, downloads and runs Homebrew's official install.sh (which may prompt for sudo and install Xcode Command Line Tools). Prints a shellenv command if brew is not yet on PATH.",
+      "requires": [
+        "curl"
+      ],
+      "parameters": {}
+    }
+  },
+  "defaults": {
+    "install": {
+      "macos": "install-homebrew"
+    }
+  },
+  "references": [
+    {
+      "path": "packages/homebrew/scripts/macos/install_homebrew.sh",
+      "os": [
+        "macos"
+      ],
+      "note": "Installs Homebrew on macOS from the official Homebrew/install script if not already present."
+    }
+  ],
+  "notes": [
+    "Downloads and runs https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh when brew is not found on PATH or in /opt/homebrew/bin or /usr/local/bin.",
+    "On a fresh macOS system, the official installer may prompt for your password (sudo) and install Xcode Command Line Tools.",
+    "Does not edit shell startup files automatically; if brew is not on PATH afterward, run the printed eval \"$(brew shellenv)\" command or add it to your shell profile."
+  ]
+}
