@@ -2,7 +2,10 @@
 
 Search, install, and configure packages from one place. Package manifests live
 under `packages/<name>/` and include recipes for dedicated `setup_*/` workflows.
-The CLI requires Python 3.9+ and its standard library.
+The CLI uses `python3` on your PATH and requires Python 3.8+ with its standard
+library. On older Macs where `python` is 2.7 and `python3` is 3.8.2, run
+`./setup` directly. No alias or system Python change is needed. Individual
+recipes and their dependencies may require a newer Python.
 
 ```sh
 ./setup search zsh
@@ -134,7 +137,7 @@ to see the selected script and argument usage.
 Discovery defaults to all OSes; actions default to the exact detected host OS.
 You may preview another OS but cannot apply it to a mismatched host. Ubuntu,
 Debian, and macOS have package methods and script recipes. OpenWrt has explicit
-shell workflows; running the CLI there still requires an existing Python 3.9+.
+shell workflows. Running the CLI there requires an existing Python 3.8+.
 Other distributions are not silently treated as Ubuntu.
 
 Package manager methods install one selected package plus its dependencies.

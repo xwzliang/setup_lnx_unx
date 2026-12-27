@@ -17,7 +17,7 @@ class SetupError(Exception):
 
 def local_path(relative, root=ROOT):
     path = (root / relative).resolve()
-    if not path.is_relative_to(root.resolve()) or not path.is_file():
+    if root.resolve() not in path.parents or not path.is_file():
         raise SetupError(f"Missing or out-of-repository file: {relative}")
     return path
 

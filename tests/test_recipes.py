@@ -39,7 +39,7 @@ class MigratedCatalogTests(unittest.TestCase):
                 destination = catalog.ROOT / new
                 self.assertTrue(destination.is_file())
                 self.assertFalse(destination.is_symlink())
-                self.assertTrue(destination.resolve().is_relative_to(catalog.ROOT / "packages"))
+                self.assertIn(catalog.ROOT / "packages", destination.resolve().parents)
         scripts = {r["script"] for item in self.packages.values() for r in item.get("recipes", {}).values()}
         for old, new in mapping.items():
             if Path(old).suffix in {".sh", ".py"} and not Path(old).name.startswith("test_"):

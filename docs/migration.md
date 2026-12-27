@@ -55,4 +55,4 @@ upstream installer works on every current OS release. No real package installati
 or system-changing recipe was run to validate this change.
 
 OpenWrt scripts retain their shell interpreter. Running the CLI on an OpenWrt host
-requires Python 3.9+ already installed; the migration does not bootstrap it.
+requires Python 3.8+ to be installed beforehand.

@@ -36,7 +36,7 @@ def configure(recipe):
         if path.exists() or path.is_symlink():
             if not path.is_symlink() and (path / ".git").is_dir():
                 result = capture(["git", "-C", str(path), "remote", "get-url", "origin"])
-                if result.returncode == 0 and result.stdout.strip().removesuffix(".git") == TPM_URL:
+                if result.returncode == 0 and result.stdout.strip() in (TPM_URL, TPM_URL + ".git"):
                     print(f"Already configured: {path}")
                     return
             raise SetupError(f"Existing TPM path is not the expected checkout; reconcile manually: {path}")

@@ -31,7 +31,7 @@ def validate_recipes(item, root):
         path = local_path(recipe["script"], root)
         package = root.resolve() / "packages" / item["name"]
         workflow = root.resolve() / f"setup_{item['name']}"
-        if not (path.is_relative_to(package) or path.is_relative_to(workflow)):
+        if package not in path.parents and workflow not in path.parents:
             raise ValueError(f"recipe {name} must belong to its package or matching setup directory")
         for field in ("description", "effects"):
             if not isinstance(recipe[field], str) or not recipe[field]:
@@ -112,7 +112,7 @@ def script_command(recipe, arguments):
 
 def working_directory(recipe):
     script = local_path(recipe["script"])
-    if script.is_relative_to(ROOT.resolve() / "packages"):
+    if (ROOT.resolve() / "packages") in script.parents:
         return script.parent
     # Existing standalone workflows resolve relative inputs from the caller.
     return None

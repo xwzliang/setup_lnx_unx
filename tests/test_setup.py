@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -87,11 +88,23 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("Try: ./setup search", errors)
         self.assertEqual(invoke("search", "nothing-matches-this-name")[0], 1)
 
-    def test_entry_point_works_outside_repository(self):
-        result = subprocess.run([str(catalog.ROOT / "setup"), "show", "tmux", "--os", "ubuntu"],
-                                cwd="/tmp", capture_output=True, text=True)
+    def test_entry_point_uses_python3_outside_repository(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "python3").symlink_to(sys.executable)
+            legacy = Path(directory) / "python"
+            legacy.write_text("#!/bin/sh\nexit 27\n")
+            legacy.chmod(0o755)
+            result = subprocess.run([str(catalog.ROOT / "setup"), "show", "tmux", "--os", "ubuntu"],
+                                    cwd=directory, env=dict(os.environ, PATH=directory),
+                                    capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("apt-get install -y tmux", result.stdout)
+
+    def test_entry_point_explains_unsupported_python(self):
+        with patch.object(sys, "version_info", (2, 7, 16)), self.assertRaisesRegex(
+            SystemExit, r"Python 3\.8.*python3"
+        ):
+            runpy.run_path(str(catalog.ROOT / "setup"), run_name="__main__")
 
     def test_generated_index_is_current(self):
         self.assertEqual((catalog.ROOT / "docs/packages.md").read_text(), cli.index(self.packages))
@@ -135,6 +148,14 @@ class ValidationTests(unittest.TestCase):
             self.item["references"] = [{"path": value, "os": ["ubuntu"], "note": "Example"}]
             with self.assertRaises(catalog.SetupError):
                 self.load()
+
+    def test_rejects_symlink_to_file_outside_repository(self):
+        with tempfile.TemporaryDirectory(dir=self.root.parent) as sibling:
+            target = Path(sibling) / "outside.sh"
+            target.touch()
+            (self.root / "link.sh").symlink_to(target)
+            with self.assertRaises(catalog.SetupError):
+                catalog.local_path("link.sh", self.root)
 
     def test_rejects_typo_and_bad_shapes(self):
         for key, value in (("instal", {}), ("aliases", "wrong"), ("install", []),
@@ -313,6 +334,18 @@ class ConfigurationTests(unittest.TestCase):
         ):
             configuration.configure("tmux-plugins")
         self.assertEqual(marker.read_text(), "keep")
+
+    def test_tmux_accepts_only_expected_origin_with_optional_git_suffix(self):
+        (self.root / ".tmux/plugins/tpm/.git").mkdir(parents=True)
+        with patch.object(configuration, "capture") as capture, contextlib.redirect_stdout(io.StringIO()):
+            capture.return_value.returncode = 0
+            for suffix in ("", ".git"):
+                with self.subTest(suffix=suffix):
+                    capture.return_value.stdout = configuration.TPM_URL + suffix + "\n"
+                    configuration.configure("tmux-plugins")
+            capture.return_value.stdout = configuration.TPM_URL + ".git.git"
+            with self.assertRaises(catalog.SetupError):
+                configuration.configure("tmux-plugins")
 
     def test_tmux_clone_is_explicit_and_mocked(self):
         with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0)) as run:
