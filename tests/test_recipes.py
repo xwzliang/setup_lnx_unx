@@ -82,6 +82,34 @@ class MigratedCatalogTests(unittest.TestCase):
                 self.assertTrue(text.startswith("# keep personal settings\n"))
                 self.assertEqual(text.count(f'"$HOME/.{shell}_aliases"'), 2)
 
+    def test_macos_comfyui_uses_cli_python_for_pip_and_verification(self):
+        recipe = self.packages["comfyui"]["recipes"]["install"]
+        self.assertTrue(recipe["requires_venv"])
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            (home / "git/Downloads/ComfyUI/custom_nodes").mkdir(parents=True)
+            tools = home / "bin"
+            tools.mkdir()
+            for command, body in {
+                "git": "exit 0", "xcode-select": "exit 0",
+                "python": "exit 27", "pip": "exit 27",
+                "venv python": 'echo "$*"',
+            }.items():
+                stub = tools / command
+                stub.write_text("#!/bin/sh\n" + body + "\n")
+                stub.chmod(0o755)
+            result = subprocess.run(
+                recipes.script_command(recipe, []), cwd=recipes.working_directory(recipe),
+                env=dict(os.environ, HOME=directory, PATH=f"{tools}:/usr/bin:/bin",
+                         SETUP_PYTHON=str(tools / "venv python")),
+                text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            torch, verify, requirements = result.stdout.splitlines()
+            self.assertTrue(torch.startswith("-m pip install --pre torch "))
+            self.assertEqual(verify, "verify.py")
+            self.assertEqual(requirements, "-m pip install -r requirements.txt")
+
     def test_combined_zsh_plan_includes_install_and_configure(self):
         with patch("subprocess.run", side_effect=AssertionError("preview ran a process")):
             code, output, error = invoke("setup", "zsh", "--os", "ubuntu")

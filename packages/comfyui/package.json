@@ -51,10 +51,12 @@
       "script": "packages/comfyui/scripts/macos/comfyui/install.sh",
       "interpreter": "bash",
       "description": "install",
-      "effects": "Installs or builds this application and its dependencies; may download code and change system files.",
+      "effects": "Requests Xcode tools, installs PyTorch and dependencies in the active Python virtual environment, and clones ComfyUI and its manager under ~/git/Downloads.",
       "requires": [
-        "git"
+        "git",
+        "xcode-select"
       ],
+      "requires_venv": true,
       "parameters": {}
     },
     "verify": {
