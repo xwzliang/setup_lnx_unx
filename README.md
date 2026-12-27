@@ -4,8 +4,13 @@ Search, install, and configure packages from one place. Package manifests live
 under `packages/<name>/` and include recipes for dedicated `setup_*/` workflows.
 The CLI uses `python3` on your PATH and requires Python 3.8+ with its standard
 library. On older Macs where `python` is 2.7 and `python3` is 3.8.2, run
-`./setup` directly. No alias or system Python change is needed. Individual
-recipes and their dependencies may require a newer Python.
+`./setup` directly. No alias or system Python change is needed.
+
+The macOS recipes use the workstation's Python 3.8+ for local setup tasks.
+Remote hosts and installed software have their own requirements. In particular,
+the current [ComfyUI release](https://github.com/Comfy-Org/ComfyUI/blob/master/pyproject.toml)
+requires a Python 3.10+ virtual environment for `./setup install comfyui`.
+The Python package profile also depends on compatible releases from PyPI.
 
 ```sh
 ./setup search zsh

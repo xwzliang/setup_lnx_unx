@@ -1,3 +1,9 @@
+"$SETUP_PYTHON" -c '
+import sys
+if sys.version_info < (3, 10):
+    sys.exit("ComfyUI requires Python 3.10 or newer. Activate a compatible virtual environment and rerun ./setup.")
+'
+
 xcode-select --install
 
 "$SETUP_PYTHON" -m pip install --pre torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/nightly/cpu

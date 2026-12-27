@@ -82,6 +82,18 @@ class MigratedCatalogTests(unittest.TestCase):
                 self.assertTrue(text.startswith("# keep personal settings\n"))
                 self.assertEqual(text.count(f'"$HOME/.{shell}_aliases"'), 2)
 
+    @unittest.skipUnless(sys.version_info < (3, 10), "requires an older Python")
+    def test_macos_comfyui_rejects_old_python_before_invoking_tools(self):
+        recipe = self.packages["comfyui"]["recipes"]["install"]
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                ["/bin/bash", "-e", str(catalog.ROOT / recipe["script"])],
+                env=dict(os.environ, HOME=directory, PATH=directory, SETUP_PYTHON=sys.executable),
+                text=True, capture_output=True,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ComfyUI requires Python 3.10", result.stderr)
+
     def test_macos_comfyui_uses_cli_python_for_pip_and_verification(self):
         recipe = self.packages["comfyui"]["recipes"]["install"]
         self.assertTrue(recipe["requires_venv"])
@@ -93,7 +105,7 @@ class MigratedCatalogTests(unittest.TestCase):
             for command, body in {
                 "git": "exit 0", "xcode-select": "exit 0",
                 "python": "exit 27", "pip": "exit 27",
-                "venv python": 'echo "$*"',
+                "venv python": 'if [ "$1" = -c ]; then exit 0; fi\necho "$*"',
             }.items():
                 stub = tools / command
                 stub.write_text("#!/bin/sh\n" + body + "\n")
