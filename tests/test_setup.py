@@ -239,6 +239,7 @@ class ExecutionTests(unittest.TestCase):
 
 
 class AdapterTests(unittest.TestCase):
+    @patch.object(sys, "version_info", (3, 12, 0))
     def test_all_managers_execute_only_the_selected_package(self):
         for method, expected in [
             ({"manager": "brew", "package": "docker", "options": ["--cask"]}, ["brew", "install", "--cask", "docker"]),
@@ -272,6 +273,38 @@ class AdapterTests(unittest.TestCase):
                 managers.require("pip")
         with patch.object(managers, "capture", side_effect=AssertionError("must resolve extras")):
             self.assertFalse(managers.installed({"manager": "pip", "package": "python-lsp-server[all]"}))
+
+    def test_mac_python38_previews_and_runs_compatible_upgrades(self):
+        pip = [sys.executable, "-m", "pip", "install"]
+        with patch.object(sys, "version_info", (3, 8, 2)), patch.object(sys, "platform", "darwin"), \
+                patch.object(managers, "require"), patch("subprocess.run") as run:
+            code, preview, error = invoke("install", "numpy", "--os", "macos")
+            self.assertEqual(code, 0, error)
+            self.assertIn("pip>=20.3", preview)
+            self.assertIn("pip install --upgrade --constraint", preview)
+            self.assertNotIn("--upgrade", invoke("install", "numpy", "--os", "ubuntu")[1])
+            run.assert_not_called()
+            run.return_value.returncode = 0
+            managers.install({"manager": "pip", "package": "numpy"})
+            self.assertEqual([call.args[0] for call in run.call_args_list],
+                             [[*pip, "pip>=20.3"],
+                              [*pip, "--upgrade", "--constraint", str(managers.MACOS_PY38_CONSTRAINTS), "numpy"]])
+
+    def test_mac_python38_stops_if_pip_update_fails(self):
+        with patch.object(sys, "version_info", (3, 8, 2)), patch.object(sys, "platform", "darwin"), \
+                patch.object(managers, "require"), patch("subprocess.run") as run:
+            run.return_value.returncode = 1
+            with self.assertRaisesRegex(catalog.SetupError, "pip failed"):
+                managers.install({"manager": "pip", "package": "numpy"})
+            run.assert_called_once()
+
+    def test_other_pip_environments_keep_installed_versions(self):
+        for platform, version in (("darwin", (3, 9, 6)), ("linux", (3, 8, 2))):
+            with self.subTest(platform=platform), patch.object(sys, "version_info", version), \
+                    patch.object(sys, "platform", platform), patch.object(managers, "capture") as read:
+                read.return_value.returncode = 0
+                self.assertTrue(managers.installed({"manager": "pip", "package": "numpy"}))
+                read.assert_called_once_with([sys.executable, "-m", "pip", "show", "numpy"])
 
 
 class ConfigurationTests(unittest.TestCase):

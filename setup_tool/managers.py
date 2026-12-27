@@ -6,13 +6,29 @@ import shutil
 import subprocess
 import sys
 
-from .catalog import SetupError
+from .catalog import ROOT, SetupError
+
+MACOS_PY38_CONSTRAINTS = ROOT / "packages/workstation/scripts/install/macos-python38-constraints.txt"
 
 
-def command(method):
+def macos_python38(target=None):
+    macos = sys.platform == "darwin" if target is None else target == "macos"
+    return macos and sys.version_info[:2] == (3, 8)
+
+
+def pip_upgrade_commands(packages):
+    # Python 3.8.2 bundles pip 19.2.3, before the backtracking resolver.
+    pip = [sys.executable, "-m", "pip", "install"]
+    return [[*pip, "pip>=20.3"],
+            [*pip, "--upgrade", "--constraint", str(MACOS_PY38_CONSTRAINTS), *packages]]
+
+
+def commands(method, target=None):
     manager, package = method["manager"], method["package"]
     options = method.get("options", [])
-    return {
+    if manager == "pip" and macos_python38(target):
+        return pip_upgrade_commands([package])
+    argv = {
         "apt": ["sudo", "apt-get", "install", "-y", package],
         "brew": ["brew", "install", *options, package],
         "pip": [sys.executable, "-m", "pip", "install", package],
@@ -20,6 +36,7 @@ def command(method):
         "go": ["go", "install", package],
         "snap": ["sudo", "snap", "install", *options, package],
     }[manager]
+    return [argv]
 
 
 def capture(argv):
@@ -62,8 +79,8 @@ def installed(method):
         except (ValueError, AttributeError):
             raise SetupError("npm returned an invalid installed-package listing")
     if manager == "pip":
-        # pip resolves extras and version requirements even if the base distribution exists.
-        if re.search(r"[\[=<>]", package):
+        # Let pip resolve upgrades, extras and constraints even when the base package exists.
+        if macos_python38() or re.search(r"[\[=<>]", package):
             return False
         result = capture([sys.executable, "-m", "pip", "show", package])
         return result.returncode == 0
@@ -72,14 +89,19 @@ def installed(method):
     return False
 
 
+def run_commands(manager, plan):
+    environment = os.environ.copy()
+    if manager == "brew":
+        environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
+    for argv in plan:
+        result = subprocess.run(argv, env=environment, check=False)
+        if result.returncode:
+            raise SetupError(f"{manager} failed with exit code {result.returncode}")
+
+
 def install(method):
     require(method["manager"])
     if installed(method):
         print(f"Already installed: {method['package']} ({method['manager']}); skipped.")
         return
-    environment = os.environ.copy()
-    if method["manager"] == "brew":
-        environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
-    result = subprocess.run(command(method), env=environment, check=False)
-    if result.returncode:
-        raise SetupError(f"{method['manager']} failed with exit code {result.returncode}")
+    run_commands(method["manager"], commands(method))

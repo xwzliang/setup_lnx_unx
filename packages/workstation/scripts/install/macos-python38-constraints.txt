@@ -1,0 +1,3 @@
+# The 1.5.1 wheels have invalid interpreter tags and its source metadata
+# uses a project.license format unsupported by setuptools on Python 3.8.
+trepan3k!=1.5.1

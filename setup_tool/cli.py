@@ -68,7 +68,8 @@ def show(item, target):
     for os_name, method in item.get("install", {}).items():
         if target not in {"all", os_name}:
             continue
-        print(f"\nInstall [{os_name}, {method['manager']}]: {shlex.join(managers.command(method))}")
+        plan = " && ".join(shlex.join(argv) for argv in managers.commands(method, os_name))
+        print(f"\nInstall [{os_name}, {method['manager']}]: {plan}")
         print(f"  ./setup install {item['name']} --os {os_name} --apply")
     for os_name, recipe in item.get("configure", {}).items():
         if target not in {"all", os_name}:
@@ -211,7 +212,7 @@ def main(argv=None):
             parameters[key] = value
         for action, operation, extra in phases:
             print(f"{action.capitalize()} {item['name']} on {target}:", flush=True)
-            recipes.describe(operation, extra, parameters)
+            recipes.describe(operation, extra, parameters, target)
         if not args.apply:
             print("Preview only. Nothing executed. Add --apply to run on the matching host OS.")
             return 0

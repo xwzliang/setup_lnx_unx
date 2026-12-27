@@ -4,6 +4,11 @@
   "install": {},
   "references": [
     {
+      "path": "packages/workstation/scripts/install/macos-python38-constraints.txt",
+      "os": ["macos"],
+      "note": "Known release exclusions for pip on macOS with Python 3.8."
+    },
+    {
       "path": "packages/workstation/scripts/workflows/setup_Ubuntu_Mac.sh",
       "os": [
         "ubuntu",
@@ -64,8 +69,9 @@
       ],
       "script": "packages/workstation/scripts/install/python3_modules_install.sh",
       "interpreter": "bash",
-      "description": "python3 modules install",
-      "effects": "Runs this explicit multi-step workflow; inspect its source for package installs, downloads, and service changes.",
+      "description": "Install Python packages in the active virtual environment",
+      "effects": "Installs the workstation pip packages. On macOS with Python 3.8, skips legacy docker-compose, updates pip if older than 20.3 and resolves compatible upgrades together.",
+      "requires_venv": true,
       "requires": [],
       "parameters": {}
     },

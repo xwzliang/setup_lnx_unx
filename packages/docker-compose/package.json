@@ -30,7 +30,8 @@
     }
   ],
   "notes": [
-    "On Ubuntu use docker compose. Docker CE requires the Docker APT source for docker-compose-plugin."
+    "On Ubuntu use docker compose. Docker CE requires the Docker APT source for docker-compose-plugin.",
+    "The legacy pip release passes ssl_version, which Docker SDK 7 removed. The macOS Python 3.8 workstation profile skips it. Use docker compose with a compatible Docker installation."
   ],
   "recipes": {
     "ubuntu-compose": {

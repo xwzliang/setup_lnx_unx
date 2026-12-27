@@ -82,6 +82,29 @@ class MigratedCatalogTests(unittest.TestCase):
                 self.assertTrue(text.startswith("# keep personal settings\n"))
                 self.assertEqual(text.count(f'"$HOME/.{shell}_aliases"'), 2)
 
+    def test_mac_python38_resolves_workstation_pip_requirements_together(self):
+        recipe = self.packages["workstation"]["recipes"]["python3-modules-install"]
+        self.assertTrue(recipe["requires_venv"])
+        source = (catalog.ROOT / recipe["script"]).read_text()
+        profile = source.split("<<'PYPROFILE'\n", 1)[1].split("\nPYPROFILE", 1)[0]
+        with patch.object(sys, "argv", ["-", str(catalog.ROOT)]), patch.object(sys, "path", sys.path[:]), \
+                patch.object(sys, "version_info", (3, 8, 2)), patch.object(catalog, "detect_os", return_value="macos"), \
+                patch.object(managers, "require") as require, patch("subprocess.run") as run, \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            run.return_value.returncode = 0
+            exec(compile(profile, recipe["script"], "exec"), {})
+        self.assertIn("Skipping legacy docker-compose", output.getvalue())
+        require.assert_called_once_with("pip")
+        update, install = [call.args[0] for call in run.call_args_list]
+        prefix = [sys.executable, "-m", "pip", "install"]
+        self.assertEqual(update, [*prefix, "pip>=20.3"])
+        self.assertEqual(install[:7], [*prefix, "--upgrade", "--constraint", str(managers.MACOS_PY38_CONSTRAINTS)])
+        self.assertIn("trepan3k!=1.5.1", managers.MACOS_PY38_CONSTRAINTS.read_text().splitlines())
+        methods = (item.get("install", {}).get("macos", {}) for item in self.packages.values())
+        expected = [m["package"] for m in methods if m.get("manager") == "pip" and m["package"] != "docker-compose"]
+        self.assertCountEqual(install[7:], expected)
+        self.assertIn("python-lsp-server[all]", install)
+
     @unittest.skipUnless(sys.version_info < (3, 10), "requires an older Python")
     def test_macos_comfyui_rejects_old_python_before_invoking_tools(self):
         recipe = self.packages["comfyui"]["recipes"]["install"]

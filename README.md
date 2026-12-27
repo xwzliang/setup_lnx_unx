@@ -10,7 +10,7 @@ The macOS recipes use the workstation's Python 3.8+ for local setup tasks.
 Remote hosts and installed software have their own requirements. In particular,
 the current [ComfyUI release](https://github.com/Comfy-Org/ComfyUI/blob/master/pyproject.toml)
 requires a Python 3.10+ virtual environment for `./setup install comfyui`.
-The Python package profile also depends on compatible releases from PyPI.
+See [pip packages on older Macs](#pip-packages-on-older-macs) for version selection.
 
 ```sh
 ./setup search zsh
@@ -104,6 +104,38 @@ stable release and install Ubuntu build dependencies, including Qt 6.
 The build runs as your user, installs under `~/.local`, and stops if its
 versioned source directory already exists under `~/Downloads/bin`.
 
+## Pip packages on older Macs
+
+On macOS with Python 3.8, use a dedicated virtual environment. If
+`python3 --version` reports 3.8.2, the system `python` can stay at 2.7.
+
+```sh
+python3 -m venv ~/.venvs/setup38
+source ~/.venvs/setup38/bin/activate
+./setup install numpy                              # preview one package
+./setup install numpy --apply                      # install or upgrade it
+./setup run workstation --recipe python3-modules-install  # preview the full list
+```
+
+Add `--apply` to the last command to install or update the whole profile.
+Setup first ensures that the environment has pip 20.3 or newer for
+[dependency resolution](https://pip.pypa.io/en/stable/topics/dependency-resolution/).
+It asks pip to upgrade the selected packages together, including extras such
+as `python-lsp-server[all]`. Pip uses the running interpreter, platform,
+configured index and dependency constraints to select compatible releases.
+Shared dependencies can limit which versions work together. Previews stay
+offline, so version selection happens when you apply.
+
+Two exceptions apply on macOS with Python 3.8.
+
+- [The constraints file](packages/workstation/scripts/install/macos-python38-constraints.txt)
+  excludes `trepan3k` 1.5.1 because its wheel tags and source metadata fail
+  on this interpreter. Future compatible releases remain eligible.
+- The workstation profile skips the legacy `docker-compose` pip package.
+  It calls an option [removed in Docker SDK 7](https://github.com/docker/docker-py/releases/tag/7.0.0).
+  Use `docker compose` if your Docker installation provides it. The individual
+  pip method remains available for environments with their own constraints.
+
 ## Package-specific inputs
 
 Machine-specific recipes declare their inputs. For example:
@@ -148,8 +180,9 @@ Other distributions are not silently treated as Ubuntu.
 Package manager methods install one selected package plus its dependencies.
 APT and Snap use `sudo`; Homebrew, npm, and Go use your account. The manager must
 already exist. Python package methods require an active virtual environment.
-APT, Brew, Snap, npm, and plain pip packages skip installed packages; pip extras
-and Go version requests are resolved by their respective tools.
+APT, Brew, Snap, npm, and plain pip packages skip installed packages, except
+for pip upgrades on macOS with Python 3.8. Pip extras and Go version requests
+are resolved by their respective tools.
 
 Custom scripts can install dependencies, fetch plugins, edit system settings,
 restart services, or perform the workflow described in their `effects` field.

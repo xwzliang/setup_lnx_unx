@@ -118,10 +118,11 @@ def working_directory(recipe):
     return None
 
 
-def describe(operation, arguments, parameters):
+def describe(operation, arguments, parameters, target=None):
     kind, recipe, name = operation
     if kind == "manager":
-        print("  " + shlex.join(managers.command(recipe)))
+        for argv in managers.commands(recipe, target):
+            print("  " + shlex.join(argv))
         print("  The package manager may install required dependencies.")
     elif kind == "builtin":
         for line in configuration.describe(recipe):
