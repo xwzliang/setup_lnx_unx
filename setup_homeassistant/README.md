@@ -159,6 +159,56 @@ verification, provision a trusted
 Scripts, scenes, integrations, and automation runtime state are covered by
 the full Supervisor backup workflow below.
 
+## Switch stereo speakers between two Mac minis
+
+The `stereo-speakers` recipe installs `script.stereo_to_macminim2` and
+`script.stereo_to_macminim4`. Use them as actions in automations or tap the
+corresponding dashboard button. The Macs handle Bluetooth audio directly.
+The Home Assistant host does not need a Bluetooth adapter for this workflow.
+
+Run this from macOS with Python 3.8+ and key-based SSH to `ha` and each
+remote Mac. Both Apple silicon Macs need Remote Login, Xcode Command Line
+Tools, and Homebrew at `/opt/homebrew`. Their local hostnames and SSH aliases
+must be `macminim2` and `macminim4`. Home Assistant Core needs to resolve
+both .local names and reach port 22. Use the HAOS SSH and package layout
+described above with passwordless sudo, PyYAML and the Supervisor environment.
+
+Pair 立体声组合 once on each Mac. Look up its address under System Information
+→ Bluetooth on each machine. The two members of the group may have different
+addresses. Replace both sample values below. Add `--ha-host HOST` for a
+different SSH alias.
+
+```sh
+./setup configure homeassistant --recipe stereo-speakers -- \
+  --m2-address 00:11:22:33:44:55 --m4-address 00:11:22:33:44:66
+./setup configure homeassistant --recipe stereo-speakers --apply -- \
+  --m2-address 00:11:22:33:44:55 --m4-address 00:11:22:33:44:66
+```
+
+Setup installs blueutil and switchaudio-osx as needed. It copies blueutil
+into a locally signed `~/Applications/Stereo Bluetooth.app` so macOS can
+grant Bluetooth access independently of SSH. Allow its Bluetooth prompt on
+each Mac when first used. Keep both users logged in and both Macs reachable.
+The app is a snapshot of the installed binary. To refresh it after a Homebrew
+upgrade, move the app aside and rerun setup.
+
+Home Assistant keeps a dedicated key and pinned host keys in
+`/config/.ssh/stereo*`. Each Mac restricts that key to the paired address
+and the status, connect and disconnect operations in
+`~/.local/share/ha-stereo/mac.py`. To change a paired address, remove only
+the matching restricted `ha-stereo` entry from that Mac's authorized keys
+before rerunning setup. The recipe manages `/config/stereo_switch.py` and
+`/config/packages/stereo.yaml` separately from the encrypted automation bundle.
+It checks Core and reloads shell commands and scripts when files change.
+
+For an optional sidebar page, create a dashboard named 立体声组合 with URL
+`stereo-speakers`. In the new dashboard's raw configuration editor, paste
+the [two-button configuration](../packages/homeassistant/stereo/dashboard.json).
+The recipe leaves existing dashboards alone. A switch checks the destination,
+disconnects the previous Mac and verifies the new default audio output.
+If connecting fails, it attempts to reconnect the previous Mac. Check Home
+Assistant notifications for errors.
+
 ## Configure Bluetooth passthrough and integration
 
 Use `configure-bluetooth` from a Debian, Ubuntu, or macOS workstation with

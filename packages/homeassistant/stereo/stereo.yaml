@@ -1,0 +1,41 @@
+shell_command:
+  stereo_to_macminim2: /usr/local/bin/python3 /config/stereo_switch.py macminim2
+  stereo_to_macminim4: /usr/local/bin/python3 /config/stereo_switch.py macminim4
+
+script:
+  stereo_to_macminim2:
+    alias: 立体声组合 · Mac mini M2
+    icon: mdi:speaker
+    sequence:
+      - action: shell_command.stereo_to_macminim2
+        response_variable: result
+      - if: "{{ result.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: 立体声组合 · M2
+              message: "{{ result.stderr }}"
+              notification_id: stereo_switch_error
+          - stop: "{{ result.stderr }}"
+            error: true
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: stereo_switch_error
+  stereo_to_macminim4:
+    alias: 立体声组合 · Mac mini M4
+    icon: mdi:speaker
+    sequence:
+      - action: shell_command.stereo_to_macminim4
+        response_variable: result
+      - if: "{{ result.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: 立体声组合 · M4
+              message: "{{ result.stderr }}"
+              notification_id: stereo_switch_error
+          - stop: "{{ result.stderr }}"
+            error: true
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: stereo_switch_error

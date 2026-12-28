@@ -1,0 +1,60 @@
+"""Exercise the stereo recipe with no live Macs or Home Assistant required."""
+import argparse
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import patch, call
+
+from packages.homeassistant.stereo import configure, mac, switch
+
+
+class StereoTests(unittest.TestCase):
+    def test_only_address_data_reaches_forced_command(self):
+        self.assertEqual(configure.address("aa:00:bb:11:cc:22"), "AA:00:BB:11:CC:22")
+        for value in ("", "Audio", 'aa:00:bb:11:cc:22";exit'):
+            with self.assertRaises(argparse.ArgumentTypeError):
+                configure.address(value)
+        with patch.object(mac, "bluetooth") as bluetooth, self.assertRaises(ValueError):
+            mac.control("ignored", "connect; whoami")
+        bluetooth.assert_not_called()
+
+    def test_only_change_output_when_connected(self):
+        with patch.object(mac, "bluetooth") as bluetooth, patch.object(mac, "select_audio") as select:
+            bluetooth.return_value = {"paired": True, "connected": True}
+            self.assertEqual(mac.control("addr", "connect"), "connected")
+            bluetooth.assert_called_once_with("addr", "status")
+            select.assert_called_once_with("addr")
+            bluetooth.return_value = {"paired": False, "connected": False}
+            with self.assertRaisesRegex(RuntimeError, "pairing"):
+                mac.control("addr", "connect")
+            select.assert_called_once()
+
+    def test_handoff_both_directions(self):
+        for target, source in switch.OTHER.items():
+            with patch.object(switch, "command", return_value="connected") as cmd:
+                switch.switch(target)
+                self.assertEqual(cmd.call_args_list, [call(target, "status"), call(source, "status"),
+                                                      call(source, "disconnect"), call(target, "connect")])
+
+    def test_unavailable_target_does_not_disconnect_source(self):
+        with patch.object(switch, "command", side_effect=RuntimeError("offline")) as cmd:
+            with self.assertRaisesRegex(RuntimeError, "offline"):
+                switch.switch("macminim4")
+            cmd.assert_called_once_with("macminim4", "status")
+
+    def test_target_failure_restores_previous_connection(self):
+        replies = ["disconnected", "connected", "disconnected", RuntimeError("timeout"), "connected"]
+        with patch.object(switch, "command", side_effect=replies) as cmd:
+            with self.assertRaisesRegex(RuntimeError, "timeout"):
+                switch.switch("macminim2")
+            self.assertEqual(cmd.call_args_list[-1], call("macminim4", "connect"))
+
+    def test_dashboard_actions_match_package(self):
+        folder = Path(configure.__file__).parent
+        config = json.loads((folder / "dashboard.json").read_text())
+        buttons = config["views"][0]["cards"][0]["cards"][1]["cards"]
+        self.assertEqual(len(buttons), 2)
+        for button, host in zip(buttons, switch.OTHER):
+            name = "stereo_to_" + host
+            self.assertEqual(button["tap_action"]["perform_action"], "script." + name)
+            self.assertIn(f"  {name}:\n", (folder / "stereo.yaml").read_text())

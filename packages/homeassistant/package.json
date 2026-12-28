@@ -10,6 +10,15 @@
     "See setup_homeassistant/README.md for Proxmox, automation, backup, and MCP prerequisites.",
     "The scheduled Xiaomi device refresh is available through the xiaomi-home-auto-refresh package."
   ],
+  "references": [
+    {"path": "packages/homeassistant/stereo/configure.py", "os": ["macos"], "note": "Coordinate the stereo-speakers recipe from a Mac."},
+    {"path": "packages/homeassistant/stereo/install_mac.py", "os": ["macos"], "note": "Install the Bluetooth app and restricted SSH key on each Mac."},
+    {"path": "packages/homeassistant/stereo/mac.py", "os": ["macos"], "note": "Control one paired device and verify its audio output."},
+    {"path": "packages/homeassistant/stereo/deploy.py", "os": ["macos"], "note": "Install the speaker configuration on HAOS with rollback."},
+    {"path": "packages/homeassistant/stereo/switch.py", "os": ["macos"], "note": "Run the handoff from Home Assistant Core."},
+    {"path": "packages/homeassistant/stereo/stereo.yaml", "os": ["macos"], "note": "Provide two Home Assistant script actions."},
+    {"path": "packages/homeassistant/stereo/dashboard.json", "os": ["macos"], "note": "Optional two-button dashboard configuration."}
+  ],
   "recipes": {
     "provision-vm": {
       "action": "install",
@@ -116,6 +125,20 @@
         "prefix": [
           "--apply"
         ]
+      }
+    },
+    "stereo-speakers": {
+      "action": "configure",
+      "os": ["macos"],
+      "script": "packages/homeassistant/stereo/configure.py",
+      "interpreter": "python3",
+      "description": "Switch paired stereo speakers between the M2 and M4 Mac minis",
+      "effects": "Installs per-user Bluetooth helpers, a restricted SSH key and two Home Assistant scripts. Checks Core and reloads shell commands and scripts.",
+      "requires": ["ssh", "scutil"],
+      "parameters": {},
+      "arguments": {
+        "minimum": 4,
+        "usage": "--m2-address ADDRESS --m4-address ADDRESS [--ha-host HOST]"
       }
     },
     "check-mcp": {

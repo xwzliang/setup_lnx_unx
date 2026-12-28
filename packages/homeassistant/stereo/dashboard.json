@@ -1,0 +1,62 @@
+{
+  "views": [
+    {
+      "title": "立体声组合",
+      "path": "switch",
+      "cards": [
+        {
+          "type": "vertical-stack",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "选择播放设备",
+              "heading_style": "title",
+              "icon": "mdi:speaker-multiple"
+            },
+            {
+              "type": "grid",
+              "columns": 2,
+              "square": false,
+              "cards": [
+                {
+                  "type": "button",
+                  "entity": "script.stereo_to_macminim2",
+                  "name": "Mac mini M2",
+                  "icon": "mdi:desktop-mac",
+                  "icon_height": "60px",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.stereo_to_macminim2"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "button",
+                  "entity": "script.stereo_to_macminim4",
+                  "name": "Mac mini M4",
+                  "icon": "mdi:desktop-mac",
+                  "icon_height": "60px",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.stereo_to_macminim4"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "markdown",
+              "content": "切换通常需要 10–15 秒。请保持两台 Mac 在线并已登录。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
