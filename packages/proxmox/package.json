@@ -26,6 +26,18 @@
         "usage": "--profile FILE --output ISO [OPTIONS]"
       }
     },
+    "isolate-windows-ccd": {
+      "action": "configure",
+      "os": ["debian", "ubuntu", "macos"],
+      "script": "setup_proxmox/isolate_windows_ccd.sh",
+      "interpreter": "bash",
+      "description": "Keep host work off the Windows CCD on the lab EPYC 9654",
+      "effects": "Sets host CPU and interrupt affinity, installs a boot service and updates GRUB. Does not reboot the host.",
+      "requires": ["ssh"],
+      "parameters": {
+        "PVE_HOST": {"description": "Root SSH target for the lab Proxmox node", "default": "pve"}
+      }
+    },
     "create-vms": {
       "action": "run",
       "os": [

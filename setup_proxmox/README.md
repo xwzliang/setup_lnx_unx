@@ -203,8 +203,8 @@ target node for the selected profiles, especially `ubuntu` and `windows`.
 
 The lab's EPYC 9654 has 12 CCDs. Each shares 32 MiB of L3 cache across
 eight physical cores. The second SMT thread of CPU `n` is CPU `n + 96`.
-Proxmox schedules a VM's vCPUs within its allowed set. Host processes can
-still use these CPUs.
+Proxmox schedules a VM's vCPUs within its allowed set. Use the separate
+[host affinity recipe](#host-affinity) to keep host workloads off the Windows CCD.
 
 | VM | vCPUs | Allowed host CPUs | CCDs |
 | --- | ---: | --- | ---: |
@@ -225,6 +225,39 @@ or passthrough is omitted, review VM 100's overlap before running both.
 Before deploying on another host, check core and L3 cache IDs with
 `lscpu -e=CPU,CORE,CACHE` and adjust `affinity` in `vm_profiles.json`.
 Overriding `--cores` leaves the affinity set unchanged.
+
+### Host affinity
+
+From macOS, Debian or Ubuntu, preview and then apply the lab host settings.
+The recipe uses root SSH access to `pve` (parameter `PVE_HOST`). It expects
+the lab's GRUB-based Proxmox node, Python 3, systemd with cgroup v2,
+inactive irqbalance, all 192 CPUs online and VM 101 named `windows` with
+affinity `8-15`. It checks that CPUs `8-15,104-111` share one L3 cache.
+
+```sh
+./setup configure proxmox --recipe isolate-windows-ccd
+./setup configure proxmox --recipe isolate-windows-ccd --apply
+```
+
+The recipe installs and starts `pve-windows-ccd.service`. It sets
+`AllowedCPUs=0-7,16-103,112-191` on host services, user sessions and
+PID 1, leaving `qemu.slice` available for the VM affinities above. It
+also moves unbound workqueues, watchdogs, movable IRQs and unrestricted
+host kernel threads off the CCD. The service runs before guest autostart.
+Check the affinity of any additional VMs separately.
+
+The recipe updates GRUB without restarting the host. At the next normal
+boot, `nohz_full` reduces scheduler ticks and offloads RCU callbacks,
+`irqaffinity` sets the default IRQ targets, and `isolcpus=managed_irq`
+steers managed interrupts away where supported. Scheduler load balancing
+within the VM's CPU set stays enabled. Per-CPU kernel work and some
+interrupts can still occur. Check `/proc/cmdline`, the service journal
+and `/proc/irq/*/effective_affinity_list` after reboot.
+
+To undo the host changes, disable `pve-windows-ccd.service`, remove
+`/etc/default/grub.d/90-pve-windows-ccd.cfg`, regenerate GRUB with
+`update-grub`, and reboot during a maintenance window. The VM CPU
+settings remain independent.
 
 ### Installation media and hardware
 
