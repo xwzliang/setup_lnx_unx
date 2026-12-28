@@ -14,9 +14,11 @@
     {"path": "packages/homeassistant/stereo/configure.py", "os": ["macos"], "note": "Coordinate the stereo-speakers recipe from a Mac."},
     {"path": "packages/homeassistant/stereo/install_mac.py", "os": ["macos"], "note": "Install the Bluetooth app and restricted SSH key on each Mac."},
     {"path": "packages/homeassistant/stereo/mac.py", "os": ["macos"], "note": "Control one paired device and verify its audio output."},
+    {"path": "packages/homeassistant/stereo/win.ps1", "os": ["macos"], "note": "Control one paired device and verify its audio output on Windows via PowerShell."},
     {"path": "packages/homeassistant/stereo/deploy.py", "os": ["macos"], "note": "Install the speaker configuration on HAOS with rollback."},
     {"path": "packages/homeassistant/stereo/switch.py", "os": ["macos"], "note": "Run the handoff from Home Assistant Core."},
     {"path": "packages/homeassistant/stereo/stereo.yaml", "os": ["macos"], "note": "Provide two Home Assistant script actions."},
+    {"path": "packages/homeassistant/stereo/stereo_win.yaml", "os": ["macos"], "note": "Optional Windows speaker script, toggle script, and virtual event automation."},
     {"path": "packages/homeassistant/stereo/dashboard.json", "os": ["macos"], "note": "Optional two-button dashboard configuration."}
   ],
   "recipes": {
@@ -138,7 +140,7 @@
       "parameters": {},
       "arguments": {
         "minimum": 4,
-        "usage": "--m2-address ADDRESS --m4-address ADDRESS [--ha-host HOST]"
+        "usage": "--m2-address ADDRESS --m4-address ADDRESS [--win-address ADDRESS] [--win-host HOST] [--ha-host HOST]"
       }
     },
     "check-mcp": {

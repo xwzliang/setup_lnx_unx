@@ -1,0 +1,62 @@
+shell_command:
+  stereo_to_win: /usr/local/bin/python3 /config/stereo_switch.py win
+  stereo_toggle_m2_win: /usr/local/bin/python3 /config/stereo_switch.py toggle win macminim2
+
+script:
+  stereo_to_win:
+    alias: 立体声组合 · Windows
+    icon: mdi:speaker
+    sequence:
+      - action: shell_command.stereo_to_win
+        response_variable: result
+      - if: "{{ result.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: 立体声组合 · Windows
+              message: "{{ result.stderr }}"
+              notification_id: stereo_switch_error
+          - stop: "{{ result.stderr }}"
+            error: true
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: stereo_switch_error
+  stereo_toggle_m2_win:
+    alias: 立体声组合 · 切换 M2 / Windows
+    icon: mdi:swap-horizontal
+    sequence:
+      - action: shell_command.stereo_toggle_m2_win
+        response_variable: result
+      - if: "{{ result.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: 立体声组合 · 切换
+              message: "{{ result.stderr }}"
+              notification_id: stereo_switch_error
+          - stop: "{{ result.stderr }}"
+            error: true
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: stereo_switch_error
+
+automation:
+  - id: stereo_switch_speaker_m2_win
+    alias: 立体声组合 · 切换 Mac mini M2 / Windows
+    description: Switch stereo speakers between win and macminim2 when the virtual event "switch_speaker" fires.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - event.xiaomi_cn_1180424385_hub1_virtual_event_e_4_1
+        not_to:
+          - unknown
+          - unavailable
+    conditions:
+      - condition: state
+        entity_id: event.xiaomi_cn_1180424385_hub1_virtual_event_e_4_1
+        state:
+          - switch_speaker
+        attribute: 事件名称
+    actions:
+      - action: script.stereo_toggle_m2_win

@@ -16,8 +16,12 @@ with tempfile.TemporaryDirectory() as directory:
     sys.path.pop(0)
 
 check_layout()
-if set(files) != {".ssh/stereo.conf", ".ssh/stereo_hosts", "stereo_switch.py", "packages/stereo.yaml"}:
+base = {".ssh/stereo.conf", ".ssh/stereo_hosts", "stereo_switch.py", "packages/stereo.yaml"}
+if set(files) not in (base, base | {"packages/stereo_win.yaml"}):
     sys.exit("Unexpected stereo configuration files")
+domains = ["shell_command", "script"]
+if "packages/stereo_win.yaml" in files:
+    domains.append("automation")
 directory = CONFIG / ".automation-deploy-backups"
 directory.mkdir(mode=0o700, exist_ok=True)
 if directory.is_symlink() or directory.stat().st_mode & 0o077:
@@ -49,8 +53,8 @@ with (directory / "deploy.lock").open("a") as lock:
             print("Stereo configuration unchanged. Core check passed.")
             sys.exit(0)
         reloading = True
-        reload_domain("shell_command")
-        reload_domain("script")
+        for domain in domains:
+            reload_domain(domain)
     except BaseException:
         for path, previous in backups.items():
             if path.is_file() and path.read_text() == files[str(path.relative_to(CONFIG))]:
@@ -59,7 +63,7 @@ with (directory / "deploy.lock").open("a") as lock:
                 else:
                     replace(path, previous.read_text(), previous.stat())
         if reloading:
-            reload_domain("shell_command")
-            reload_domain("script")
+            for domain in domains:
+                reload_domain(domain)
         raise
     print(f"Stereo controls loaded. Previous files saved in {backup}")

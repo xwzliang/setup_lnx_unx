@@ -185,6 +185,18 @@ different SSH alias.
   --m2-address 00:11:22:33:44:55 --m4-address 00:11:22:33:44:66
 ```
 
+To also include a Windows PC (`win.local` with OpenSSH using Git Bash and
+built-in PowerShell 5.1) and install the `switch_speaker` Xiaomi virtual event
+automation that toggles between `win` and `macminim2`, add
+`--win-address ADDRESS` (and optionally `--win-host HOST`, defaulting to
+`win`). Setup installs `~/.local/share/ha-stereo/win.ps1` with a restricted
+`ha-stereo` key, adds `/config/packages/stereo_win.yaml` defining
+`script.stereo_to_win`, `script.stereo_toggle_m2_win`, and automation
+`stereo_switch_speaker_m2_win`, and reloads `automation` alongside
+`shell_command` and `script`. The Windows helper uses `BluetoothSetServiceState`
+to connect and `IOCTL_BTH_DISCONNECT_DEVICE` to drop both A2DP and AVRCP
+without disabling the A2DP service driver.
+
 Setup installs blueutil and switchaudio-osx as needed. It copies blueutil
 into a locally signed `~/Applications/Stereo Bluetooth.app` so macOS can
 grant Bluetooth access independently of SSH. Allow its Bluetooth prompt on

@@ -58,3 +58,32 @@ class StereoTests(unittest.TestCase):
             name = "stereo_to_" + host
             self.assertEqual(button["tap_action"]["perform_action"], "script." + name)
             self.assertIn(f"  {name}:\n", (folder / "stereo.yaml").read_text())
+
+    def test_toggle_between_win_and_macminim2(self):
+        # When win is connected, toggle switches to macminim2.
+        replies = ["connected", "disconnected", "disconnected", "connected"]
+        with patch.object(switch, "command", side_effect=replies) as cmd:
+            switch.toggle("win", "macminim2")
+            self.assertEqual(cmd.call_args_list, [call("win", "status"), call("macminim2", "status"),
+                                                  call("win", "disconnect"), call("macminim2", "connect")])
+        # When win is disconnected, toggle switches to win without checking win twice.
+        replies = ["disconnected", "connected", "disconnected", "connected"]
+        with patch.object(switch, "command", side_effect=replies) as cmd:
+            switch.toggle("win", "macminim2")
+            self.assertEqual(cmd.call_args_list, [call("win", "status"), call("macminim2", "status"),
+                                                  call("macminim2", "disconnect"), call("win", "connect")])
+
+    def test_toggle_restores_source_on_connect_failure(self):
+        replies = ["connected", "disconnected", "disconnected", RuntimeError("timeout"), "connected"]
+        with patch.object(switch, "command", side_effect=replies) as cmd:
+            with self.assertRaisesRegex(RuntimeError, "timeout"):
+                switch.toggle("win", "macminim2")
+            self.assertEqual(cmd.call_args_list[-1], call("win", "connect"))
+
+    def test_virtual_event_automation_matches_script(self):
+        folder = Path(configure.__file__).parent
+        text = (folder / "stereo_win.yaml").read_text()
+        self.assertIn("event.xiaomi_cn_1180424385_hub1_virtual_event_e_4_1", text)
+        self.assertIn("- switch_speaker", text)
+        self.assertIn("attribute: 事件名称", text)
+        self.assertIn("action: script.stereo_toggle_m2_win", text)
