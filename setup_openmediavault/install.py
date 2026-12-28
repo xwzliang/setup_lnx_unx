@@ -36,7 +36,8 @@ VM_HARDWARE = {
     "boot_slot": "scsi0", "boot_order": "scsi0", "disk_options": "discard=on,iothread=1", "nic": "virtio",
 }
 DEFAULT_EXISTING_SHARES = [{"name": "omv", "path": "omv"}]
-HARDWARE_OPTIONS = {"cpu", "ostype", "scsihw", "startup", "sockets", "numa", "machine", "bios", "vga", "balloon"}
+HARDWARE_OPTIONS = {"cpu", "ostype", "scsihw", "startup", "sockets", "numa", "machine", "bios", "vga", "balloon",
+                    "affinity"}
 
 
 class InstallError(Exception):

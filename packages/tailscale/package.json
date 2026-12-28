@@ -22,7 +22,7 @@
       "parameters": {},
       "arguments": {
         "minimum": 0,
-        "usage": "[--pve HOST] [--router ROOT@HOST] [--subnet CIDR] [OPTIONS]"
+        "usage": "[--pve HOST] [--router ROOT@HOST] [--subnet CIDR] [--affinity CPU-LIST] [OPTIONS]"
       }
     }
   },

@@ -35,7 +35,10 @@ class VmProfileTests(unittest.TestCase):
             (32, 40960, "host", 1, 0),
             (2, 4096, "x86-64-v2-AES", 1, 0),
         ])
-        self.assertEqual(plan[1]["settings"]["affinity"], "8-15")
+        self.assertEqual({vm["vmid"]: vm["settings"]["affinity"] for vm in plan}, {
+            100: "0-15,24-111,120-191", 101: "8-15", 102: "32-39",
+            103: "40-47", 104: "16-31,112-127", 105: "48-55",
+        })
         self.assertEqual(plan[0]["disk"]["size"], 2548)
         self.assertEqual(plan[4]["media"]["ide2"]["image"], "ubuntu")
         self.assertTrue(self.catalog["media"][plan[5]["disk"]["image"]]["path"].endswith("18.4.qcow2.xz"))
@@ -71,6 +74,7 @@ class VmProfileTests(unittest.TestCase):
         self.assertEqual(create[:3], ("qm", "create", 106))
         self.assertEqual(options["--net0"], "virtio,bridge=vmbr0,firewall=1")
         self.assertEqual(options["--name"], "ha-test")
+        self.assertEqual(options["--affinity"], "48-55")
         self.assertIn("import-from=/var/tmp/haos.qcow2", options["--scsi0"])
         self.assertNotIn("--usb0", options)
         self.assertEqual(target.run.call_args_list[1].args, ("qm", "disk", "resize", 106, "scsi0", "32G"))

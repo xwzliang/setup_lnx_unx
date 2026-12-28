@@ -18,6 +18,7 @@ CREATE = """set -eu
 vmid=$1
 bridge=$2
 storage=$3
+shift 3
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -31,7 +32,7 @@ qm create "$vmid" --name tailscale-gateway --ostype l26 --cores 1 --memory 1024 
   --net0 "virtio,bridge=$bridge" --scsihw virtio-scsi-pci \
   --scsi0 "$storage:0,import-from=$work/$img" --ide2 "$storage:cloudinit" \
   --boot order=scsi0 --ipconfig0 ip=dhcp --ciuser gateway --sshkeys "$work/admin.pub" \
-  --serial0 socket --vga serial0 --onboot 1
+  --serial0 socket --vga serial0 --onboot 1 "$@"
 qm resize "$vmid" scsi0 8G
 qm start "$vmid"
 """
@@ -43,6 +44,7 @@ def main():
     p.add_argument("--router", default="root@192.168.5.1", help="DHCP lease lookup via SSH")
     p.add_argument("--storage", default="local-lvm")
     p.add_argument("--bridge", default="vmbr0")
+    p.add_argument("--affinity", help="Proxmox host CPU list for a new gateway VM, e.g. 56-63")
     p.add_argument("--subnet", type=ipaddress.IPv4Network, default="192.168.5.0/24")
     p.add_argument("--public-key", type=Path, default=Path.home()/".ssh/id_ed25519.pub")
     a = p.parse_args()
@@ -55,11 +57,18 @@ def main():
         cfg = ssh(a.pve, "qm", "config", vmid, capture_output=True).stdout
         if "ciuser: gateway" not in cfg.splitlines() or "cloudinit" not in cfg:
             p.error("Existing VM has an unexpected cloud-init configuration")
+        if a.affinity is not None and f"affinity: {a.affinity}" not in cfg.splitlines():
+            p.error("Existing gateway has different CPU affinity. Review its Proxmox configuration.")
         if state == "stopped":
             ssh(a.pve, "qm", "start", vmid)
     else:
+        options = []
+        if a.affinity is not None:
+            if not re.fullmatch(r"[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*", a.affinity):
+                p.error("Invalid CPU affinity list")
+            options = ["--affinity", a.affinity]
         vmid = ssh(a.pve, "pvesh", "get", "/cluster/nextid", capture_output=True).stdout.strip()
-        ssh(a.pve, "sh", "-c", CREATE, "create", vmid, a.bridge, a.storage,
+        ssh(a.pve, "sh", "-c", CREATE, "create", vmid, a.bridge, a.storage, *options,
             input=a.public_key.read_text())
     cfg = ssh(a.pve, "qm", "config", vmid, capture_output=True).stdout
     mac = re.search(r"^net0: virtio=([0-9a-f:]{17}),", cfg, re.M | re.I)

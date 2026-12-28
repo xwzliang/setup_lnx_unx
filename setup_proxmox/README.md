@@ -199,13 +199,34 @@ override its defaults. The storage and bridge defaults are `local-lvm`,
 `--iso-storage` and `--bridge` on nodes with a different layout. Size the
 target node for the selected profiles, especially `ubuntu` and `windows`.
 
-The `windows` profile limits its eight vCPUs to host CPUs `8-15`. On the
-lab's EPYC 9654 these are eight distinct cores on one CCD, sharing a
-32 MiB L3 cache. Proxmox can schedule each vCPU anywhere in that set.
-Other workloads can still use those cores. Before deploying on another
-host, check its core and L3 cache IDs with `lscpu -e=CPU,CORE,CACHE`
-and adjust `affinity` in `vm_profiles.json` if needed. Overriding
-`--cores` leaves the affinity set unchanged.
+### CPU affinity
+
+The lab's EPYC 9654 has 12 CCDs. Each shares 32 MiB of L3 cache across
+eight physical cores. The second SMT thread of CPU `n` is CPU `n + 96`.
+Proxmox schedules a VM's vCPUs within its allowed set. Host processes can
+still use these CPUs.
+
+| VM | vCPUs | Allowed host CPUs | CCDs |
+| --- | ---: | --- | ---: |
+| 100 Ubuntu | 168 | `0-15,24-111,120-191` | 11 |
+| 101 Windows | 8 | `8-15` | 1 |
+| 102 OMV | 4 | `32-39` | 1 |
+| 103 macOS | 4 | `40-47` | 1 |
+| 104 Daily Ubuntu | 32 | `16-31,112-127` | 2 |
+| 105 Home Assistant | 2 | `48-55` | 1 |
+| 106 [Tailscale gateway](../setup_tailscale/README.md) (installed separately) | 1 | `56-63` | 1 |
+
+VMs 102–106 each use separate CCDs and exclude both `8-15` and `104-111`.
+VM 100 can use the Windows CCD because both guests pass through the same
+RTX 4090 on the lab host. Only one can run at a time with that mapping.
+VM 100 leaves one of Daily Ubuntu's CCDs free. If the GPU mapping changes
+or passthrough is omitted, review VM 100's overlap before running both.
+
+Before deploying on another host, check core and L3 cache IDs with
+`lscpu -e=CPU,CORE,CACHE` and adjust `affinity` in `vm_profiles.json`.
+Overriding `--cores` leaves the affinity set unchanged.
+
+### Installation media and hardware
 
 The script verifies every image against its pinned SHA-256. It reuses
 matching ISOs already on Proxmox, searches `--image-dir` (repeatable) and

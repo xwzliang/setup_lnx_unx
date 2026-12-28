@@ -54,7 +54,8 @@ class OpenMediaVaultTests(unittest.TestCase):
 
     def test_hardware_override_keeps_the_recorded_sata_slots_and_boot_order(self):
         self.assertEqual(install.vm_hardware(None)["boot_slot"], "scsi0")
-        hardware = {"boot_slot": "sata0", "boot_order": "sata0;ide2;net0", "disk_options": ""}
+        hardware = {"boot_slot": "sata0", "boot_order": "sata0;ide2;net0", "disk_options": "",
+                    "settings": {**install.VM_HARDWARE["settings"], "affinity": "32-39"}}
         expected = {**install.VM_HARDWARE, **hardware}
         self.assertEqual(install.vm_hardware(json.dumps(hardware)), expected)
 

@@ -15,6 +15,12 @@ matching its MAC to the DHCP lease on ImmortalWrt. The matching private key
 must be available to SSH. Use `./setup install tailscale --apply -- --help` for host, network and key overrides.
 Reserve the VM name for this installer. Reruns reuse the same VM.
 
+When creating a new gateway on the lab EPYC 9654, use
+`./setup install tailscale --apply -- --affinity 56-63` to keep it on
+one CCD outside the [Windows CPU set](../setup_proxmox/README.md#cpu-affinity).
+Check CPU numbering before using this range on another host. Omit
+`--affinity` on reruns to preserve the existing VM's settings.
+
 Follow the sign-in link printed by Tailscale. In the [Machines
 console](https://login.tailscale.com/admin/machines), open the gateway's route
 settings, approve the LAN subnet and enable **Use as exit node**. Tailnet
