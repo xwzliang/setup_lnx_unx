@@ -190,7 +190,7 @@ Package availability depends on the OS release and configured repositories.
 | [private-vpn](../packages/private-vpn/package.json) | 1 install script(s) | — | Private vpn |
 | [privoxy](../packages/privoxy/package.json) | ubuntu: apt, macos: brew, debian: apt | 1 configure/workflow script(s) | Privoxy |
 | [progress](../packages/progress/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Linux tool to show progress for cp, mv, dd, ... |
-| [proxmox](../packages/proxmox/package.json) | 1 install script(s) | 2 configure/workflow script(s) | Build an unattended Proxmox VE installer and provision VM profiles |
+| [proxmox](../packages/proxmox/package.json) | 1 install script(s) | 3 configure/workflow script(s) | Build an unattended Proxmox VE installer and provision VM profiles |
 | [proxmox-autologin](../packages/proxmox-autologin/package.json) | — | 1 configure/workflow script(s) | Proxmox console autologin workflow |
 | [proxmox-bmc-fancontrol](../packages/proxmox-bmc-fancontrol/package.json) | — | 2 configure/workflow script(s) | Fail-safe host-driven BMC PWM fan controller for Gigabyte MZ73-LM0 (AST2600) |
 | [proxy](../packages/proxy/package.json) | — | 2 configure/workflow script(s) | Proxy |

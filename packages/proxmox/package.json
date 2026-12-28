@@ -38,6 +38,18 @@
         "PVE_HOST": {"description": "Root SSH target for the lab Proxmox node", "default": "pve"}
       }
     },
+    "pin-windows-vcpus": {
+      "action": "configure",
+      "os": ["debian", "ubuntu", "macos"],
+      "script": "setup_proxmox/pin_windows.sh",
+      "interpreter": "bash",
+      "description": "Pin Windows VM 101 vCPUs individually and move QEMU helpers to a separate CCD",
+      "effects": "Installs a systemd path watcher and applies thread affinity to VM 101 while it runs. No reboot.",
+      "requires": ["ssh"],
+      "parameters": {
+        "PVE_HOST": {"description": "Root SSH target for the lab Proxmox node", "default": "pve"}
+      }
+    },
     "create-vms": {
       "action": "run",
       "os": [

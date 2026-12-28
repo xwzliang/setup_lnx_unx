@@ -206,7 +206,7 @@ eight physical cores. The second SMT thread of CPU `n` is CPU `n + 96`.
 Proxmox schedules a VM's vCPUs within its allowed set. Use the separate
 [host affinity recipe](#host-affinity) to keep host workloads off the Windows CCD.
 
-| VM | vCPUs | Allowed host CPUs | CCDs |
+| VM | vCPUs | Proxmox startup affinity | CCDs |
 | --- | ---: | --- | ---: |
 | 100 Ubuntu | 168 | `0-15,24-111,120-191` | 11 |
 | 101 Windows | 8 | `8-15` | 1 |
@@ -258,6 +258,36 @@ To undo the host changes, disable `pve-windows-ccd.service`, remove
 `/etc/default/grub.d/90-pve-windows-ccd.cfg`, regenerate GRUB with
 `update-grub`, and reboot during a maintenance window. The VM CPU
 settings remain independent.
+
+### Individual Windows vCPU pinning
+
+After applying the host affinity recipe, run the following from macOS,
+Debian or Ubuntu with root SSH access to the same `PVE_HOST`. This
+requires the lab CPU numbering, Python 3, systemd and the recorded
+eight-core VM 101 named `windows`.
+
+```sh
+./setup configure proxmox --recipe pin-windows-vcpus
+./setup configure proxmox --recipe pin-windows-vcpus --apply
+```
+
+Proxmox starts QEMU with the shared `8-15` mask. The systemd path unit
+`pve-pin-windows.path` watches for VM 101's PID file, including when the
+VM is already running. Once the service identifies all eight KVM threads,
+it pins vCPU 0 to CPU 8 through vCPU 7 to CPU 15. The emulator, I/O,
+network and other QEMU helper threads use CPUs `80-87` on a different
+CCD. The service checks once per second while the guest runs, so a
+new thread can briefly retain its inherited mask. The Proxmox GUI
+continues to show the startup mask.
+
+The mapping can reduce scheduling variability. Moving helpers across
+CCDs may increase communication costs. Compare frame times or application
+latency under the same workload to evaluate the tradeoff.
+
+To undo the policy, disable and stop `pve-pin-windows.path`, stop
+`pve-pin-windows.service`, and fully shut down and start VM 101 during
+a maintenance window. Stopping the service alone leaves live thread
+affinities in place.
 
 ### Installation media and hardware
 
