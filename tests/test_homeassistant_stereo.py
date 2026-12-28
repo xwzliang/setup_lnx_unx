@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import subprocess
 import unittest
 from unittest.mock import patch, call
 
@@ -87,3 +88,14 @@ class StereoTests(unittest.TestCase):
         self.assertIn("- switch_speaker", text)
         self.assertIn("attribute: 事件名称", text)
         self.assertIn("action: script.stereo_toggle_m2_win", text)
+        self.assertIn("notify.xiaomi_cn_795725149_lx06_play_text_a_5_1", text)
+        self.assertIn("result.returncode == 2", text)
+
+    def test_ssh_unreachable_and_timeout_raise_offline_error(self):
+        failed = subprocess.CompletedProcess(["ssh"], 255, "", "ssh: connect to host win.local: No route to host")
+        with patch.object(switch.subprocess, "run", return_value=failed):
+            with self.assertRaisesRegex(switch.OfflineError, "win is offline"):
+                switch.command("win", "status")
+        with patch.object(switch.subprocess, "run", side_effect=subprocess.TimeoutExpired(["ssh"], 26)):
+            with self.assertRaisesRegex(switch.OfflineError, "macminim2 is offline"):
+                switch.command("macminim2", "status")

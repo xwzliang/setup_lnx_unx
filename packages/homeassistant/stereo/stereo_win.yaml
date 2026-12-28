@@ -11,6 +11,13 @@ script:
         response_variable: result
       - if: "{{ result.returncode != 0 }}"
         then:
+          - if: "{{ result.returncode == 2 }}"
+            then:
+              - action: notify.send_message
+                target:
+                  entity_id: notify.xiaomi_cn_795725149_lx06_play_text_a_5_1
+                data:
+                  message: "{{ '---\n[\"Windows 离线，无法切换\"]' }}"
           - action: persistent_notification.create
             data:
               title: 立体声组合 · Windows
@@ -29,6 +36,13 @@ script:
         response_variable: result
       - if: "{{ result.returncode != 0 }}"
         then:
+          - if: "{{ result.returncode == 2 }}"
+            then:
+              - action: notify.send_message
+                target:
+                  entity_id: notify.xiaomi_cn_795725149_lx06_play_text_a_5_1
+                data:
+                  message: "{{ '---\n[\"' ~ ('Windows' if result.stderr.startswith('win ') else 'Mac mini M2' if result.stderr.startswith('macminim2 ') else 'Mac mini M4' if result.stderr.startswith('macminim4 ') else '目标设备') ~ ' 离线，无法切换\"]' }}"
           - action: persistent_notification.create
             data:
               title: 立体声组合 · 切换

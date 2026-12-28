@@ -9,6 +9,10 @@ CONFIG = Path("/config/.ssh/stereo.conf")
 OTHER = {"macminim2": "macminim4", "macminim4": "macminim2"}
 
 
+class OfflineError(RuntimeError):
+    """Raised when the target host cannot be reached over SSH."""
+
+
 def configured_hosts():
     if not CONFIG.exists():
         return list(OTHER)
@@ -16,9 +20,15 @@ def configured_hosts():
 
 
 def command(host, action):
-    result = subprocess.run(["ssh", "-F", str(CONFIG), host, action],
-                            capture_output=True, text=True, timeout=26)
+    try:
+        result = subprocess.run(["ssh", "-F", str(CONFIG), host, action],
+                                capture_output=True, text=True, timeout=26)
+    except subprocess.TimeoutExpired:
+        raise OfflineError(f"{host} is offline: SSH timed out") from None
     state = result.stdout.strip()
+    if result.returncode == 255:
+        detail = result.stderr.strip() or "no SSH response"
+        raise OfflineError(f"{host} is offline: {detail}")
     if result.returncode or state not in ("connected", "disconnected"):
         raise RuntimeError(f"{host} {action} failed: {result.stderr.strip() or state}")
     return state
@@ -75,6 +85,9 @@ if __name__ == "__main__":
                 switch(sys.argv[1])
             else:
                 raise RuntimeError("Expected TARGET or toggle HOST_A HOST_B")
+    except OfflineError as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(2)
     except BlockingIOError:
         sys.exit("A stereo switch is already running.")
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:

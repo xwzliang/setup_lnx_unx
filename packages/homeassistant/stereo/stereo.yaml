@@ -11,6 +11,13 @@ script:
         response_variable: result
       - if: "{{ result.returncode != 0 }}"
         then:
+          - if: "{{ result.returncode == 2 }}"
+            then:
+              - action: notify.send_message
+                target:
+                  entity_id: notify.xiaomi_cn_795725149_lx06_play_text_a_5_1
+                data:
+                  message: "{{ '---\n[\"Mac mini M2 离线，无法切换\"]' }}"
           - action: persistent_notification.create
             data:
               title: 立体声组合 · M2
@@ -29,6 +36,13 @@ script:
         response_variable: result
       - if: "{{ result.returncode != 0 }}"
         then:
+          - if: "{{ result.returncode == 2 }}"
+            then:
+              - action: notify.send_message
+                target:
+                  entity_id: notify.xiaomi_cn_795725149_lx06_play_text_a_5_1
+                data:
+                  message: "{{ '---\n[\"Mac mini M4 离线，无法切换\"]' }}"
           - action: persistent_notification.create
             data:
               title: 立体声组合 · M4

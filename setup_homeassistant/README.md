@@ -216,10 +216,13 @@ It checks Core and reloads shell commands and scripts when files change.
 For an optional sidebar page, create a dashboard named 立体声组合 with URL
 `stereo-speakers`. In the new dashboard's raw configuration editor, paste
 the [two-button configuration](../packages/homeassistant/stereo/dashboard.json).
-The recipe leaves existing dashboards alone. A switch checks the destination,
-disconnects the previous Mac and verifies the new default audio output.
-If connecting fails, it attempts to reconnect the previous Mac. Check Home
-Assistant notifications for errors.
+The recipe leaves existing dashboards alone. A switch checks the destination, disconnects the previous Mac and verifies
+the new default audio output. If the target has no SSH response, the switch
+exits with status 2 and Home Assistant asks the XiaoAI speaker
+(`notify.xiaomi_cn_795725149_lx06_play_text_a_5_1`) to announce that the target
+machine is offline without disconnecting the active host. If connecting fails,
+it attempts to reconnect the previous host. Check Home Assistant notifications
+for errors.
 
 ## Configure Bluetooth passthrough and integration
 
