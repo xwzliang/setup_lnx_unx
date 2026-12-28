@@ -199,6 +199,14 @@ override its defaults. The storage and bridge defaults are `local-lvm`,
 `--iso-storage` and `--bridge` on nodes with a different layout. Size the
 target node for the selected profiles, especially `ubuntu` and `windows`.
 
+The `windows` profile limits its eight vCPUs to host CPUs `8-15`. On the
+lab's EPYC 9654 these are eight distinct cores on one CCD, sharing a
+32 MiB L3 cache. Proxmox can schedule each vCPU anywhere in that set.
+Other workloads can still use those cores. Before deploying on another
+host, check its core and L3 cache IDs with `lscpu -e=CPU,CORE,CACHE`
+and adjust `affinity` in `vm_profiles.json` if needed. Overriding
+`--cores` leaves the affinity set unchanged.
+
 The script verifies every image against its pinned SHA-256. It reuses
 matching ISOs already on Proxmox, searches `--image-dir` (repeatable) and
 the `/Volumes/DeepLearn/OS` and `/Volumes/omv/OS` trees, then downloads

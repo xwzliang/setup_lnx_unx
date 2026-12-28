@@ -43,7 +43,7 @@
     },
     "windows": {
       "vmid": 101,
-      "settings": {"cores": 64, "memory": 204800, "cpu": "host", "bios": "seabios", "machine": "pc-q35-9.0", "ostype": "win10"},
+      "settings": {"cores": 8, "affinity": "8-15", "memory": 204800, "cpu": "host", "bios": "seabios", "machine": "pc-q35-9.0", "ostype": "win10"},
       "disk": {"slot": "scsi0", "size": 340, "options": "iothread=1"},
       "boot": "scsi0;ide2;net0;ide0",
       "media": {
