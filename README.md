@@ -250,6 +250,9 @@ original scripts are preserved in `4d99aa9` under `legacy/`.
 
 ## Validation without installing packages
 
+Use a Python environment with PyYAML for the full test suite. The Home
+Assistant migration tests parse YAML locally using temporary fixtures.
+
 ```sh
 python3 -m unittest discover -s tests -v
 ./setup validate

@@ -98,6 +98,9 @@ and prerequisites that cannot be checked mechanically.
 
 ## Maintenance checks
 
+Run the test suite with a Python interpreter that has PyYAML available for
+the Home Assistant migration tests.
+
 ```sh
 ./setup validate
 python3 -m unittest discover -s tests -v
