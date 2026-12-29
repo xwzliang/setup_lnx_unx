@@ -1,6 +1,6 @@
 {
   "name": "macos-settings",
-  "description": "Macos settings",
+  "description": "macOS preferences and Finder SMB settings",
   "install": {},
   "references": [
     {
@@ -8,7 +8,12 @@
       "os": [
         "macos"
       ],
-      "note": "Package configuration; may overwrite files, download plugins, or change system settings. Inspect source and preview before applying."
+      "note": "Configures the current user's iMac SMB connections, selects Command Line Tools and enables the locate database if needed."
+    },
+    {
+      "path": "packages/macos-settings/scripts/config/imac_smb.py",
+      "os": ["macos"],
+      "note": "Configures client-side file IDs for the iMac's mixed HFS+ and exFAT shares."
     },
     {
       "path": "packages/macos-settings/scripts/disable_update_notifications.sh",
@@ -26,8 +31,18 @@
       ],
       "script": "packages/macos-settings/scripts/config/macos_setup.sh",
       "interpreter": "bash",
-      "description": "macos setup",
-      "effects": "Applies the package-specific settings in this script; may write user/system files, fetch plugins, or restart services.",
+      "description": "Configure macOS settings",
+      "effects": "Sets file_ids_off=yes for the iMac in ~/Library/Preferences/nsmb.conf. May use sudo to select Command Line Tools and enable the locate database.",
+      "requires": [],
+      "parameters": {}
+    },
+    "imac-smb": {
+      "action": "configure",
+      "os": ["macos"],
+      "script": "packages/macos-settings/scripts/config/imac_smb.py",
+      "interpreter": "python3",
+      "description": "Keep Finder file references valid across iMac SMB shares",
+      "effects": "Sets file_ids_off=yes for imac._smb._tcp.local, imac.local and imac in ~/Library/Preferences/nsmb.conf. Preserves other settings and leaves shares mounted.",
       "requires": [],
       "parameters": {}
     },

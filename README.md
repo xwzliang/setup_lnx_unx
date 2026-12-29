@@ -115,6 +115,27 @@ tool outside setup, run it directly, for example `~/.venvs/setup38/bin/black`.
 If the selected environment is broken or has a different Python version,
 setup stops and preserves it. Repair it or move it aside before retrying.
 
+## Finder access to iMac shares
+
+On macOS with Python 3.8+, both `./setup configure macos-settings --apply` and
+`./setup run workstation --recipe setup-ubuntu-mac --apply` include the Finder
+fix for the current user. Run setup as your normal login account. To preview
+or apply only the SMB setting, use
+
+```sh
+./setup configure macos-settings --recipe imac-smb
+./setup configure macos-settings --recipe imac-smb --apply
+```
+
+When `Entertain` (HFS+) and `DeepLearn` (exFAT) share an SMB session, mounting
+the second drive can invalidate Finder's file references on the first. Setup
+sets `file_ids_off=yes` in `~/Library/Preferences/nsmb.conf` for
+`imac._smb._tcp.local`, `imac.local` and `imac` so the Mac uses client-side IDs
+from the first connection. Other servers, including OMV, keep their settings.
+No network connection or sudo is needed for this recipe. Existing mounts stay
+open. To pick up the change immediately, reconnect the iMac shares after
+closing any files in use.
+
 ## Pip packages on older Macs
 
 If `python3 --version` reports 3.8.2, the system `python` can stay at 2.7.

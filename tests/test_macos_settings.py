@@ -1,4 +1,4 @@
-"""Exercise macOS update-notification suppression with temporary shims."""
+"""Exercise macOS settings with temporary homes and command shims."""
 import os
 from pathlib import Path
 import plistlib
@@ -7,7 +7,61 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "packages/macos-settings/scripts/disable_update_notifications.sh"
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "packages/macos-settings/scripts/disable_update_notifications.sh"
+CONFIG = SCRIPT.parent / "config"
+
+
+class FinderSMBTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.home = Path(directory.name)
+        self.prefs = self.home / "Library/Preferences/nsmb.conf"
+        self.env = dict(os.environ, HOME=str(self.home), SETUP_PYTHON=sys.executable,
+                        PATH=f"{self.home}:/usr/bin:/bin")
+
+    def shim(self, name, body):
+        path = self.home / name
+        path.write_text("#!/bin/sh\n" + body + "\n")
+        path.chmod(0o755)
+
+    def test_default_setup_creates_private_settings_once(self):
+        self.shim("xcode-select", "echo /Library/Developer/CommandLineTools")
+        self.shim("sudo", "exit 0")
+        command = ["bash", "-e", str(CONFIG / "macos_setup.sh")]
+        subprocess.run(command, env=self.env, check=True, capture_output=True)
+        data = self.prefs.read_text()
+        self.assertEqual(self.prefs.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(data.count("file_ids_off="), 3)
+        for host in ("imac._smb._tcp.local", "imac.local", "imac"):
+            self.assertIn(f"[{host}]\nfile_ids_off=yes\n", data)
+        inode = self.prefs.stat().st_ino
+        subprocess.run(command, env=self.env, check=True, capture_output=True)
+        self.assertEqual(self.prefs.stat().st_ino, inode)
+        self.assertEqual(self.prefs.read_text(), data)
+
+    def test_merges_existing_preferences_and_keeps_other_servers_unchanged(self):
+        self.prefs.parent.mkdir(parents=True)
+        other = b"[default]\r\nfile_ids_off=no\r\n[omv]\r\n# keep\r\nsigning_required=yes\r\n"
+        self.prefs.write_bytes(other + b"[imac]\r\nfile_ids_off = no # old\r\n[imac.local]\r\nstreams=yes")
+        self.prefs.chmod(0o640)
+        for _ in range(2):
+            subprocess.run([sys.executable, str(CONFIG / "imac_smb.py")], env=self.env,
+                           check=True, capture_output=True)
+        self.assertEqual(self.prefs.read_bytes(), other +
+                         b"[imac]\r\nfile_ids_off = yes # old\r\n[imac.local]\r\nfile_ids_off=yes\r\n"
+                         b"streams=yes\r\n\r\n[imac._smb._tcp.local]\r\nfile_ids_off=yes\r\n")
+        self.assertEqual(self.prefs.stat().st_mode & 0o777, 0o640)
+
+    def test_workstation_calls_only_the_smb_recipe_and_only_on_macos(self):
+        self.shim("setup", 'echo "$*"')
+        workflow = ROOT / "packages/workstation/scripts/workflows/setup_Ubuntu_Mac.sh"
+        for target in ("ubuntu", "macos"):
+            env = dict(self.env, SETUP_REPO_ROOT=str(self.home), SETUP_OS=target)
+            result = subprocess.run(["bash", str(workflow)], env=env, text=True, capture_output=True, check=True)
+            calls = [line for line in result.stdout.splitlines() if "macos-settings" in line]
+            self.assertEqual(calls, ["configure macos-settings --recipe imac-smb --apply"] if target == "macos" else [])
 
 
 class DisableUpdateNotificationsTests(unittest.TestCase):

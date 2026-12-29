@@ -9,6 +9,9 @@ if [[ -z ${SETUP_REPO_ROOT:-} ]]; then
     SETUP_REPO_ROOT=$setup_location
 fi
 # Explicit workstation profile; each package uses its canonical manifest.
+if [[ ${SETUP_OS:-} == macos ]]; then
+    "$SETUP_REPO_ROOT/setup" configure macos-settings --recipe imac-smb --apply
+fi
 for package in git curl vim python3 tmux zsh; do
     "$SETUP_REPO_ROOT/setup" setup "$package" --apply
 done

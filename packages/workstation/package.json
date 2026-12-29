@@ -99,7 +99,7 @@
       "script": "packages/workstation/scripts/workflows/setup_Ubuntu_Mac.sh",
       "interpreter": "bash",
       "description": "setup ubuntu mac",
-      "effects": "Runs this explicit multi-step workflow; inspect its source for package installs, downloads, and service changes.",
+      "effects": "Sets up workstation packages and directories. On macOS, also configures the current user's iMac SMB file IDs for Finder.",
       "requires": [],
       "parameters": {}
     }
