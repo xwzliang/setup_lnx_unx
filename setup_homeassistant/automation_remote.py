@@ -174,19 +174,46 @@ def check_core():
     raise DeployError("Home Assistant Core rejected the configuration. Inspect ha core check on the host.")
 
 
+def _core_api(token, path, payload=None):
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = Request(
+        f"http://supervisor/core/api{path}",
+        data=data,
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        method="GET" if data is None else "POST",
+    )
+    with urlopen(request, timeout=45) as response:
+        raw = response.read()
+        return json.loads(raw) if raw else None
+
+
+def automation_states(token):
+    states = _core_api(token, "/states")
+    return {
+        item["entity_id"]: item["state"]
+        for item in states
+        if item.get("entity_id", "").startswith("automation.") and item.get("state") in ("on", "off")
+    }
+
+
+def restore_automation_states(token, previous):
+    current = automation_states(token)
+    for entity_id, desired in previous.items():
+        if entity_id in current and current[entity_id] != desired:
+            service = "turn_on" if desired == "on" else "turn_off"
+            _core_api(token, f"/services/automation/{service}", {"entity_id": entity_id})
+
+
 def reload_domain(domain):
     token = os.environ.get("SUPERVISOR_TOKEN")
     if not token:
         raise DeployError("No Supervisor token is available in the SSH login environment.")
-    request = Request(
-        f"http://supervisor/core/api/services/{domain}/reload",
-        data=b"{}", headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-        method="POST",
-    )
     try:
-        with urlopen(request, timeout=45) as response:
-            response.read()
-    except (OSError, URLError, HTTPException):
+        previous = automation_states(token) if domain == "automation" else None
+        _core_api(token, f"/services/{domain}/reload", {})
+        if previous is not None:
+            restore_automation_states(token, previous)
+    except (OSError, ValueError, URLError, HTTPException):
         raise DeployError(f"Home Assistant did not confirm {domain}.reload.") from None
 
 

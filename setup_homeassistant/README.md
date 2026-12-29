@@ -224,6 +224,13 @@ machine is offline without disconnecting the active host. If connecting fails,
 it attempts to reconnect the previous host. Check Home Assistant notifications
 for errors.
 
+When updating or reloading automations, both
+`setup_homeassistant/automation_remote.py` and the stereo deployer snapshot live
+`automation.*` `on`/`off` states before calling `automation.reload` and restore
+any automation whose state flipped (for example, entries with `initial_state`
+in `automations.yaml`). Before editing automation YAML, sync live enabled/disabled
+states from Home Assistant first so manual toggles are not lost.
+
 ## Configure Bluetooth passthrough and integration
 
 Use `configure-bluetooth` from a Debian, Ubuntu, or macOS workstation with

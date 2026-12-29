@@ -180,5 +180,33 @@ class AutomationCheckoutTests(unittest.TestCase):
                 self.assertEqual((working / ".baseline").read_text().strip(), client.fingerprint(data))
 
 
+class AutomationReloadStateTests(unittest.TestCase):
+    def test_reload_automation_preserves_live_enabled_states(self):
+        before = [
+            {"entity_id": "automation.mijia_a", "state": "on"},
+            {"entity_id": "automation.mijia_b", "state": "off"},
+            {"entity_id": "automation.keep_on", "state": "on"},
+            {"entity_id": "automation.unavailable_one", "state": "unavailable"},
+        ]
+        # Simulate initial_state: false resetting mijia_a to off on reload and adding a new automation.
+        after = [
+            {"entity_id": "automation.mijia_a", "state": "off"},
+            {"entity_id": "automation.mijia_b", "state": "on"},
+            {"entity_id": "automation.keep_on", "state": "on"},
+            {"entity_id": "automation.newly_added", "state": "on"},
+        ]
+        responses = [before, None, after, None, None]
+        with patch.dict(worker.os.environ, {"SUPERVISOR_TOKEN": "tok"}), patch.object(
+                worker, "_core_api", side_effect=responses) as api:
+            worker.reload_domain("automation")
+        self.assertEqual(api.call_args_list, [
+            call("tok", "/states"),
+            call("tok", "/services/automation/reload", {}),
+            call("tok", "/states"),
+            call("tok", "/services/automation/turn_on", {"entity_id": "automation.mijia_a"}),
+            call("tok", "/services/automation/turn_off", {"entity_id": "automation.mijia_b"}),
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -13,3 +13,10 @@
 - Follow [Maintaining packages and recipes](docs/maintaining.md). Preview new
   recipes, run `./setup validate`, and regenerate `docs/packages.md` when the
   catalog changes.
+- Before updating, deploying, or reloading Home Assistant automations, check
+  and preserve the live enabled/disabled (`on`/`off`) states from the running
+  Home Assistant instance. Manually toggled states on the live host can differ
+  from `initial_state` in repository YAML, and `automation.reload` resets any
+  automation that declares `initial_state` unless its live state is synced or
+  restored (`setup_homeassistant/automation_remote.py` snapshots and restores
+  `automation.*` states around `automation.reload`).
