@@ -42,7 +42,7 @@ class KavitaInstallTests(unittest.TestCase):
 
     def test_rejects_unmounted_omv_books_dir(self):
         with TemporaryDirectory() as directory:
-            mount = Path(directory) / "omv"
+            mount = Path(directory).resolve() / "omv"
             books = mount / "books"
             books.mkdir(parents=True)
             with patch.object(Path, "is_mount", return_value=False):

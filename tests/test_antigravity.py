@@ -33,7 +33,7 @@ class AntigravityTests(unittest.TestCase):
 
     def test_replaces_existing_installation(self):
         with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary)
+            home = Path(temporary).resolve()
             old = home / '.local/share/antigravity'
             old.mkdir(parents=True)
             (old / 'old-file').write_text('old')
@@ -60,7 +60,7 @@ class AntigravityTests(unittest.TestCase):
         for name in ('antigravity', 'Antigravity', 'release/linux/app/ANTIGRAVITY',
                      'release/bin/Antigravity'):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as temporary:
-                home = Path(temporary)
+                home = Path(temporary).resolve()
                 # A sibling resource tree must survive even with a nested binary.
                 self.run_install(home, self.archive(name, ('resources/data.pak',)))
                 destination = home / '.local/share/antigravity'
