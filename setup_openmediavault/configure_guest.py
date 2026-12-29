@@ -10,8 +10,10 @@ import subprocess
 import sys
 import tempfile
 from urllib.request import urlopen
+from xml.etree import ElementTree
 
 STATE = Path("/var/lib/setup-omv")
+SMB_SERVICE = Path("/etc/avahi/services/smb.service")
 MOUNT = "conf.system.filesystem.mountpoint"
 POOL = "conf.service.mergerfs.pool"
 FOLDER = "conf.system.sharedfolder"
@@ -138,6 +140,15 @@ def deploy_samba(names):
     run("omv-salt", "deploy", "run", "samba")
     for name in names:
         run("/usr/bin/python3", "/usr/local/sbin/setup-omv-smb-aio.py", "--share", name)
+
+    # Finder can interpret the slash in "SMB/CIFS" as part of the share path.
+    run("omv-env", "set", "--", "OMV_SAMBA_ZEROCONF_NAME", "%h")
+    run("omv-salt", "stage", "run", "prepare")
+    run("omv-salt", "deploy", "run", "avahi")
+    service = ElementTree.parse(SMB_SERVICE)
+    if service.findtext("name[@replace-wildcards='yes']") != "%h":
+        raise RuntimeError("Avahi did not generate a hostname-only SMB service name.")
+    run("systemctl", "is-active", "--quiet", "avahi-daemon")
 
 
 def existing_share_layout(shares):
@@ -350,5 +361,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, RuntimeError, KeyError, IndexError, TypeError) as error:
+    except (OSError, ValueError, RuntimeError, KeyError, IndexError, TypeError, ElementTree.ParseError) as error:
         sys.exit(str(error))

@@ -18,7 +18,7 @@
       "script": "setup_openmediavault/install.py",
       "interpreter": "python3",
       "description": "Provision a new OpenMediaVault VM",
-      "effects": "Creates a Proxmox VM and normally configures its shares. Use --provision-only to leave the VM stopped for later configuration.",
+      "effects": "Creates a Proxmox VM and normally configures Samba shares with the guest hostname as the Bonjour name. Use --provision-only to leave the VM stopped for later configuration.",
       "requires": [],
       "parameters": {},
       "arguments": {
@@ -39,7 +39,7 @@
       "script": "setup_openmediavault/install.py",
       "interpreter": "python3",
       "description": "Configure an existing OpenMediaVault VM",
-      "effects": "Configures the existing VM and its Samba shares, optionally reusing an existing data filesystem.",
+      "effects": "Configures the existing VM and its Samba shares, optionally reusing an existing data filesystem. Samba setup advertises the guest hostname via Bonjour.",
       "requires": [],
       "parameters": {},
       "arguments": {

@@ -47,6 +47,13 @@ The installer applies the existing
 verifies the generated share has `aio write size = 0`. It also checks that
 Samba accepts an authenticated connection to the share.
 
+For both new and reused disks, Samba setup stores `OMV_SAMBA_ZEROCONF_NAME=%h`
+in OMV and redeploys Avahi. Finder’s **Network** view shows the guest hostname
+(for example, `omv-new`). This avoids the [slash in the older SMB/CIFS
+service name](https://github.com/openmediavault/openmediavault/issues/2176)
+that Finder can mistake for a path separator. Share names stay unchanged.
+Setup checks the generated service name and verifies that Avahi is running.
+
 ## Reuse the filesystem on sata1
 
 For an installer-created VM provisioned with `--data-gb 0`, attach the

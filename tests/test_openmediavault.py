@@ -67,6 +67,34 @@ class OpenMediaVaultTests(unittest.TestCase):
         self.assertIn(base64.b64encode(install.SMB_AIO_HELPER.read_bytes()).decode(), seed)
         self.assertIn("ssh_pwauth: false", seed)
 
+    def test_samba_deploys_hostname_only_bonjour_once_for_all_shares(self):
+        for shares in (["omv"], ["omv", "Media"]):
+            with self.subTest(shares=shares), TemporaryDirectory() as temporary:
+                service = Path(temporary) / "smb.service"
+                service.write_text('<service-group><name replace-wildcards="yes">%h</name></service-group>')
+                with patch.object(guest, "SMB_SERVICE", service), patch.object(guest, "read_model", return_value={}), \
+                        patch.object(guest, "update"), patch.object(guest, "run") as run:
+                    guest.deploy_samba(shares)
+                self.assertEqual(run.call_args_list, [
+                    call("omv-salt", "deploy", "run", "samba"),
+                    *(call("/usr/bin/python3", "/usr/local/sbin/setup-omv-smb-aio.py", "--share", name)
+                      for name in shares),
+                    call("omv-env", "set", "--", "OMV_SAMBA_ZEROCONF_NAME", "%h"),
+                    call("omv-salt", "stage", "run", "prepare"),
+                    call("omv-salt", "deploy", "run", "avahi"),
+                    call("systemctl", "is-active", "--quiet", "avahi-daemon"),
+                ])
+
+    def test_rejects_stale_or_literal_bonjour_name(self):
+        with TemporaryDirectory() as temporary:
+            service = Path(temporary) / "smb.service"
+            for name in ('<name replace-wildcards="yes">%h - SMB/CIFS</name>', '<name>%h</name>'):
+                service.write_text(f"<service-group>{name}</service-group>")
+                with self.subTest(name=name), patch.object(guest, "SMB_SERVICE", service), patch.object(
+                        guest, "read_model", return_value={}), patch.object(guest, "update"), patch.object(guest, "run"):
+                    with self.assertRaisesRegex(RuntimeError, "hostname-only"):
+                        guest.deploy_samba(["omv"])
+
     def test_downloads_verified_image_once_and_reuses_local_cache(self):
         image = b"Debian cloud image fixture"
         digest = hashlib.sha512(image).hexdigest()
