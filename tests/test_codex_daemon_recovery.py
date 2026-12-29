@@ -30,11 +30,21 @@ def completed(status=0, stderr=''):
     return subprocess.CompletedProcess([], status, stdout='', stderr=stderr)
 
 
+@contextlib.contextmanager
+def linux_peer_credentials():
+    # socket_peer is mocked separately. Model its Linux prerequisite even
+    # when the host Python doesn't expose SO_PEERCRED.
+    with patch.object(daemon.sys, 'platform', 'linux'), \
+         patch.object(daemon, 'socket', spec=['SO_PEERCRED']):
+        yield
+
+
 class RecoveryTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        # inspect_legacy resolves both paths, including macOS's /var symlink.
+        self.root = Path(temporary.name).resolve()
         self.home = self.root / '.codex'
         self.control = self.home / 'app-server-control/app-server-control.sock'
         self.cli = self.home / 'packages/standalone/releases/new/bin/codex'
@@ -75,7 +85,7 @@ class RecoveryTests(unittest.TestCase):
                 daemon.startup_options(['codex', 'app-server', *tail], self.control)
 
     def test_inspects_only_the_owned_socket_peer_in_this_installation(self):
-        with patch.object(daemon.sys, 'platform', 'linux'), \
+        with linux_peer_credentials(), \
              patch.object(daemon, 'socket_peer', return_value=(42, os.getuid())), \
              patch.object(daemon, 'process_info', return_value=self.process):
             self.assertEqual(daemon.inspect_legacy(str(self.cli)), self.snapshot)
@@ -91,27 +101,31 @@ class RecoveryTests(unittest.TestCase):
         ]
         for peer, process in cases:
             with self.subTest(peer=peer, executable=process['executable']), \
-                 patch.object(daemon.sys, 'platform', 'linux'), \
-                 patch.object(daemon, 'socket_peer', return_value=peer), \
+                 linux_peer_credentials(), \
+                 patch.object(daemon, 'socket_peer', return_value=peer) as lookup, \
                  patch.object(daemon, 'process_info', return_value=process), \
                  patch.object(daemon, 'send_pidfd') as send, \
                  self.assertRaises(daemon.RecoveryError):
                 daemon.inspect_legacy(str(self.cli))
+            lookup.assert_called_once_with(self.control)
             send.assert_not_called()
 
     def test_refuses_socket_replacement_during_inspection(self):
-        with patch.object(daemon.sys, 'platform', 'linux'), \
+        with linux_peer_credentials(), \
              patch.object(daemon, 'socket_peer', side_effect=[(42, os.getuid()), (43, os.getuid())]), \
              patch.object(daemon, 'process_info', return_value=self.process), \
-             self.assertRaises(daemon.RecoveryError):
+             self.assertRaisesRegex(daemon.RecoveryError, 'socket ownership changed'):
             daemon.inspect_legacy(str(self.cli))
 
     def test_unsupported_platform_does_not_attempt_process_discovery(self):
-        with patch.object(daemon.sys, 'platform', 'darwin'), \
-             patch.object(daemon, 'socket_peer') as peer, \
-             self.assertRaises(daemon.RecoveryError):
-            daemon.inspect_legacy(str(self.cli))
-        peer.assert_not_called()
+        for platform, capabilities in [('darwin', ['SO_PEERCRED']), ('linux', [])]:
+            with self.subTest(platform=platform), \
+                 patch.object(daemon.sys, 'platform', platform), \
+                 patch.object(daemon, 'socket', spec=capabilities), \
+                 patch.object(daemon, 'socket_peer') as peer, \
+                 self.assertRaisesRegex(daemon.RecoveryError, 'requires Linux'):
+                daemon.inspect_legacy(str(self.cli))
+            peer.assert_not_called()
 
     def test_stops_gracefully_without_sending_sigkill(self):
         with patch.object(daemon, 'process_info', return_value=self.process), \
