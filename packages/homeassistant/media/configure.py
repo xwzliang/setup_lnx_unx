@@ -98,6 +98,29 @@ script:
     alias: 播放剧集 · Plezy
     icon: mdi:television-play
     sequence:
+      - action: shell_command.stereo_ensure_macminim2
+        response_variable: speaker_result
+      - if: "{{{{ speaker_result.returncode == 2 }}}}"
+        then:
+          - action: notify.send_message
+            target:
+              entity_id: {TTS_ENTITY}
+            data:
+              message: "{{{{ '---\\n[\\\"Mac mini M2 离线，无法播放剧集\\\"]' }}}}"
+          - action: persistent_notification.create
+            data:
+              title: 播放剧集 · Plezy
+              message: "{{{{ speaker_result.stderr }}}}"
+              notification_id: media_launch_error
+          - stop: "{{{{ speaker_result.stderr }}}}"
+            error: true
+      - if: "{{{{ speaker_result.returncode != 0 }}}}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: 播放剧集 · 蓝牙音箱
+              message: "{{{{ speaker_result.stderr }}}}"
+              notification_id: stereo_switch_error
       - action: shell_command.media_play_series
         response_variable: result
       - if: "{{{{ result.returncode != 0 }}}}"
@@ -123,6 +146,29 @@ script:
     alias: 启动游戏 · Windows
     icon: mdi:controller
     sequence:
+      - action: shell_command.stereo_ensure_win
+        response_variable: speaker_result
+      - if: "{{{{ speaker_result.returncode == 2 }}}}"
+        then:
+          - action: notify.send_message
+            target:
+              entity_id: {TTS_ENTITY}
+            data:
+              message: "{{{{ '---\\n[\\\"Windows 离线，无法启动游戏\\\"]' }}}}"
+          - action: persistent_notification.create
+            data:
+              title: 启动游戏 · Windows
+              message: "{{{{ speaker_result.stderr }}}}"
+              notification_id: media_launch_error
+          - stop: "{{{{ speaker_result.stderr }}}}"
+            error: true
+      - if: "{{{{ speaker_result.returncode != 0 }}}}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: 启动游戏 · 蓝牙音箱
+              message: "{{{{ speaker_result.stderr }}}}"
+              notification_id: stereo_switch_error
       - action: shell_command.media_start_game
         response_variable: result
       - if: "{{{{ result.returncode != 0 }}}}"

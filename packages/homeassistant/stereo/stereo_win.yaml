@@ -1,5 +1,6 @@
 shell_command:
   stereo_to_win: /usr/local/bin/python3 /config/stereo_switch.py win
+  stereo_ensure_win: /usr/local/bin/python3 /config/stereo_switch.py ensure win
   stereo_toggle_m2_win: /usr/local/bin/python3 /config/stereo_switch.py toggle win macminim2
 
 script:

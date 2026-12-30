@@ -1,6 +1,8 @@
 shell_command:
   stereo_to_macminim2: /usr/local/bin/python3 /config/stereo_switch.py macminim2
   stereo_to_macminim4: /usr/local/bin/python3 /config/stereo_switch.py macminim4
+  stereo_ensure_macminim2: /usr/local/bin/python3 /config/stereo_switch.py ensure macminim2
+  stereo_ensure_macminim4: /usr/local/bin/python3 /config/stereo_switch.py ensure macminim4
 
 script:
   stereo_to_macminim2:

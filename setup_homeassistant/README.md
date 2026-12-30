@@ -254,13 +254,15 @@ cp packages/homeassistant/media/media.example.json \
 ```
 
 Run from macOS with key-based SSH to `ha`, `macminim2`, and `win` (plus
-`plezy` at `~/.local/bin/plezy` on `macminim2` and
-`C:\Users\broliang\git\setup_windows\game.cmd` on `win`). Both scripts check
-SSH reachability first and exit with status 2 when the target host is offline,
-prompting the XiaoAI speaker (`notify.xiaomi_cn_795725149_lx06_play_text_a_5_1`)
-to announce that the machine is offline. Deploying uses
-`setup_homeassistant/automation_remote.py` to preserve live `automation.*`
-enabled/disabled states across `automation.reload`.
+`stereo-speakers` configured, `plezy` at `~/.local/bin/plezy` on `macminim2`,
+and `C:\Users\broliang\git\setup_windows\game.cmd` on `win`). Both scripts
+first call `stereo_switch.py ensure <host>` to connect the Bluetooth stereo
+speaker to the target machine if it is not already connected (skipping offline
+peers so a sleeping Mac mini M4 does not block switching). If the target host
+has no SSH response, the script exits with status 2 and the XiaoAI speaker
+(`notify.xiaomi_cn_795725149_lx06_play_text_a_5_1`) announces that the machine
+is offline. Deploying uses `setup_homeassistant/automation_remote.py` to
+preserve live `automation.*` enabled/disabled states across `automation.reload`.
 
 ## Configure Bluetooth passthrough and integration
 

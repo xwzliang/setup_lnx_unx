@@ -55,6 +55,8 @@ class MediaLaunchTests(unittest.TestCase):
         self.assertIn("attribute: 事件名称", text)
         self.assertIn("action: script.media_play_series", text)
         self.assertIn("action: script.media_start_game", text)
+        self.assertIn("shell_command.stereo_ensure_macminim2", text)
+        self.assertIn("shell_command.stereo_ensure_win", text)
         self.assertIn("notify.xiaomi_cn_795725149_lx06_play_text_a_5_1", text)
 
     def test_mac_helper_validates_command_and_decodes_utf8(self):

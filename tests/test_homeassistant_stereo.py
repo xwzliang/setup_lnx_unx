@@ -99,3 +99,26 @@ class StereoTests(unittest.TestCase):
         with patch.object(switch.subprocess, "run", side_effect=subprocess.TimeoutExpired(["ssh"], 26)):
             with self.assertRaisesRegex(switch.OfflineError, "macminim2 is offline"):
                 switch.command("macminim2", "status")
+
+    def test_ensure_skips_when_connected_and_ignores_offline_peers(self):
+        with patch.object(switch, "command", return_value="connected") as cmd:
+            switch.ensure("macminim2")
+            cmd.assert_called_once_with("macminim2", "status")
+
+        with patch.object(switch, "configured_hosts", return_value=["macminim2", "macminim4", "win"]), \
+                patch.object(switch.Path, "exists", return_value=True), \
+                patch.object(switch, "command", side_effect=[
+                    "disconnected",
+                    switch.OfflineError("macminim4 is offline"),
+                    "connected",
+                    "disconnected",
+                    "connected",
+                ]) as cmd:
+            switch.ensure("macminim2")
+            self.assertEqual(cmd.call_args_list, [
+                call("macminim2", "status"),
+                call("macminim4", "status"),
+                call("win", "status"),
+                call("win", "disconnect"),
+                call("macminim2", "connect"),
+            ])

@@ -57,6 +57,33 @@ def switch(target):
     _handoff(target, sources)
 
 
+def ensure(target):
+    # Return immediately when target already holds the speakers.
+    if command(target, "status") == "connected":
+        return
+    hosts = configured_hosts()
+    if CONFIG.exists() and target in hosts:
+        sources = [host for host in hosts if host != target]
+    else:
+        sources = [OTHER[target]]
+    active = []
+    for source in sources:
+        try:
+            if command(source, "status") == "connected":
+                active.append(source)
+        except OfflineError:
+            # An offline peer cannot be holding the Bluetooth speakers.
+            continue
+    for source in active:
+        command(source, "disconnect")
+    try:
+        command(target, "connect")
+    except (RuntimeError, subprocess.TimeoutExpired):
+        for source in active:
+            command(source, "connect")
+        raise
+
+
 def toggle(first, second):
     first_state = command(first, "status")
     if first_state == "connected":
@@ -81,10 +108,12 @@ if __name__ == "__main__":
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if len(sys.argv) == 4 and sys.argv[1] == "toggle":
                 toggle(sys.argv[2], sys.argv[3])
+            elif len(sys.argv) == 3 and sys.argv[1] == "ensure":
+                ensure(sys.argv[2])
             elif len(sys.argv) == 2:
                 switch(sys.argv[1])
             else:
-                raise RuntimeError("Expected TARGET or toggle HOST_A HOST_B")
+                raise RuntimeError("Expected TARGET, ensure TARGET, or toggle HOST_A HOST_B")
     except OfflineError as exc:
         print(exc, file=sys.stderr)
         sys.exit(2)
