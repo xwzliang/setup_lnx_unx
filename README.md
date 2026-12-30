@@ -250,9 +250,8 @@ original scripts are preserved in `4d99aa9` under `legacy/`.
 
 ## Test prerequisites and validation
 
-The Home Assistant migration tests need PyYAML. On macOS, both
-`./setup configure macos-settings --apply` and
-`./setup run workstation --recipe setup-ubuntu-mac --apply` install it
+The Home Assistant migration tests need PyYAML. On Ubuntu and macOS,
+`./setup run workstation --recipe setup-ubuntu-mac --apply` installs it
 automatically. To preview or install just this dependency, use
 
 ```sh
@@ -260,8 +259,14 @@ automatically. To preview or install just this dependency, use
 ./setup install pyyaml --apply
 ```
 
-Run setup outside a virtual environment to make PyYAML available to the
-default `python3`. This macOS recipe uses setup's isolated pip to install
+On Ubuntu, setup uses APT and sudo to install `python3-yaml` for
+`/usr/bin/python3`. The workstation `system-packages-install` recipe includes
+it too. Run the tests with Ubuntu's system Python if your shell selects
+another interpreter.
+
+On macOS, `./setup configure macos-settings --apply` also installs PyYAML.
+Run setup outside a virtual environment to make it available to the
+default `python3`. The macOS recipe uses setup's isolated pip to install
 into the invoking Python's user site. It requires Python 3.8+ with `venv`,
 `ensurepip` and an enabled user site. If a virtual environment is active,
 the recipe installs there instead. Setup skips the download when the YAML

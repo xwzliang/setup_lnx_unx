@@ -56,7 +56,7 @@ class FinderSMBTests(unittest.TestCase):
                          b"streams=yes\r\n\r\n[imac._smb._tcp.local]\r\nfile_ids_off=yes\r\n")
         self.assertEqual(self.prefs.stat().st_mode & 0o777, 0o640)
 
-    def test_workstation_configures_smb_and_installs_pyyaml_only_on_macos(self):
+    def test_workstation_installs_pyyaml_on_both_hosts_and_smb_only_on_macos(self):
         self.shim("setup", 'echo "$*"')
         workflow = ROOT / "packages/workstation/scripts/workflows/setup_Ubuntu_Mac.sh"
         for target in ("ubuntu", "macos"):
@@ -64,10 +64,9 @@ class FinderSMBTests(unittest.TestCase):
             result = subprocess.run(["bash", str(workflow)], env=env, text=True, capture_output=True, check=True)
             lines = result.stdout.splitlines()
             calls = [line for line in lines if "macos-settings" in line or "pyyaml" in line]
-            expected = ["configure macos-settings --recipe imac-smb --apply", "install pyyaml --apply"]
-            self.assertEqual(calls, expected if target == "macos" else [])
-            if target == "macos":
-                self.assertLess(lines.index("setup python3 --apply"), lines.index("install pyyaml --apply"))
+            expected = ["configure macos-settings --recipe imac-smb --apply"] if target == "macos" else []
+            self.assertEqual(calls, [*expected, "install pyyaml --apply"])
+            self.assertLess(lines.index("setup python3 --apply"), lines.index("install pyyaml --apply"))
 
 
 class DisableUpdateNotificationsTests(unittest.TestCase):

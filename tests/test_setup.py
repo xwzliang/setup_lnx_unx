@@ -218,6 +218,13 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(self.calls(), [["dpkg-query", "-W", "-f=${Status}", "git"],
                                        ["sudo", "apt-get", "install", "-y", "git"]])
 
+    def test_ubuntu_pyyaml_installs_the_system_python_package(self):
+        with patch.object(cli, "detect_os", return_value="ubuntu"):
+            code, _, errors = invoke("install", "pyyaml", "--apply")
+        self.assertEqual(code, 0, errors)
+        self.assertEqual(self.calls(), [["dpkg-query", "-W", "-f=${Status}", "python3-yaml"],
+                                       ["sudo", "apt-get", "install", "-y", "python3-yaml"]])
+
     def test_already_installed_skips_installation(self):
         with patch.dict(os.environ, {"SETUP_TEST_INSTALLED": "1"}), patch.object(cli, "detect_os", return_value="ubuntu"):
             code, output, _ = invoke("install", "git", "--apply")

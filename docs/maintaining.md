@@ -103,8 +103,8 @@ and prerequisites that cannot be checked mechanically.
 ## Maintenance checks
 
 Run the test suite with a Python interpreter that has PyYAML available for
-the Home Assistant migration tests. On macOS, `./setup install pyyaml --apply`
-installs it for the Python running setup.
+the Home Assistant migration tests. `./setup install pyyaml --apply` installs
+it for Ubuntu's system Python or for the Python running setup on macOS.
 
 ```sh
 ./setup validate

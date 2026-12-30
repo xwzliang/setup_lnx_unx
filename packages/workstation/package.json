@@ -85,7 +85,7 @@
       "script": "packages/workstation/scripts/install/system_packages_install.sh",
       "interpreter": "bash",
       "description": "system packages install",
-      "effects": "Runs this explicit multi-step workflow; inspect its source for package installs, downloads, and service changes.",
+      "effects": "Installs the workstation system package list, including python3-yaml via APT on Ubuntu.",
       "requires": [],
       "parameters": {},
       "bash_min_version": 4
@@ -99,7 +99,7 @@
       "script": "packages/workstation/scripts/workflows/setup_Ubuntu_Mac.sh",
       "interpreter": "bash",
       "description": "setup ubuntu mac",
-      "effects": "Sets up workstation packages and directories. On macOS, also configures iMac SMB file IDs and installs PyYAML for the current user's python3 or active virtual environment.",
+      "effects": "Sets up workstation packages and directories. Installs python3-yaml via APT on Ubuntu. On macOS, configures iMac SMB file IDs and installs PyYAML for the current user's python3 or active virtual environment.",
       "requires": [],
       "parameters": {}
     }

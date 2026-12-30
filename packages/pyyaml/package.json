@@ -1,6 +1,9 @@
 {
   "name": "pyyaml",
-  "description": "YAML parser for the Python running setup on macOS",
+  "description": "PyYAML for Ubuntu system Python and macOS Python",
+  "install": {
+    "ubuntu": {"manager": "apt", "package": "python3-yaml"}
+  },
   "references": [
     {
       "path": "packages/pyyaml/scripts/install.py",
