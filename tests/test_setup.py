@@ -367,6 +367,39 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn("co = switch", before)
         self.assertIn("unstage = reset HEAD", before)
 
+    def test_git_dotfiles_recipe_links_gitconfig_and_rejects_wrong_origin(self):
+        script = catalog.ROOT / "packages/git/scripts/config/git_dotfiles.sh"
+        home = self.root / "home"
+        home.mkdir()
+        dotfiles = self.root / "dotfiles"
+        (dotfiles / "git").mkdir(parents=True)
+        (dotfiles / "git/gitconfig").write_text("[user]\n\tname = Fixture\n")
+        installer = dotfiles / "install.sh"
+        installer.write_text(
+            "#!/usr/bin/env bash\n"
+            "set -euo pipefail\n"
+            "if [[ $# -eq 2 && $1 == status && $2 == --git-only ]]; then\n"
+            "  echo \"~/.gitconfig [OK] git/gitconfig\"\n"
+            "elif [[ $# -eq 1 && $1 == --git-only ]]; then\n"
+            "  ln -sf \"$(dirname \"$0\")/git/gitconfig\" \"$HOME/.gitconfig\"\n"
+            "else\n"
+            "  echo \"unexpected args: $*\" >&2; exit 2\n"
+            "fi\n"
+        )
+        subprocess.run(["git", "init", "-q", str(dotfiles)], check=True)
+        subprocess.run(["git", "-C", str(dotfiles), "remote", "add", "origin",
+                        "https://github.com/other/dotfiles.git"], check=True)
+        env = dict(os.environ, HOME=str(home), SETUP_DOTFILES_DIR=str(dotfiles))
+        bad = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("Expected xwzliang/dotfiles", bad.stderr)
+        subprocess.run(["git", "-C", str(dotfiles), "remote", "set-url", "origin",
+                        "https://github.com/xwzliang/dotfiles.git"], check=True)
+        good = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        self.assertTrue((home / ".gitconfig").is_symlink())
+        self.assertEqual((home / ".gitconfig").resolve(), (dotfiles / "git/gitconfig").resolve())
+
     def test_tmux_existing_unrelated_path_is_preserved(self):
         path = self.root / ".tmux/plugins/tpm"
         path.mkdir(parents=True)

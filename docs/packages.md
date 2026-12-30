@@ -90,7 +90,7 @@ Package availability depends on the OS release and configured repositories.
 | [gcc](../packages/gcc/package.json) | macos: brew, ubuntu: apt, debian: apt | — | GNU C/C++ compiler |
 | [gcloud](../packages/gcloud/package.json) | ubuntu: snap; 1 install script(s) | — | Gcloud |
 | [gdb](../packages/gdb/package.json) | macos: brew | — | GNU debugger |
-| [git](../packages/git/package.json) | ubuntu: apt, macos: brew, debian: apt | ubuntu, debian, macos; 1 configure/workflow script(s) | Distributed version control |
+| [git](../packages/git/package.json) | ubuntu: apt, macos: brew, debian: apt | ubuntu, debian, macos; 2 configure/workflow script(s) | Distributed version control |
 | [git-filter-repo](../packages/git-filter-repo/package.json) | ubuntu: apt, macos: brew, debian: apt | — | a versatile tool for rewriting git history |
 | [git-flow](../packages/git-flow/package.json) | ubuntu: apt, macos: brew, debian: apt | — | Git extensions to provide high-level repository operations for Vincent Driessen's branching model |
 | [git-lfs](../packages/git-lfs/package.json) | ubuntu: apt, debian: apt | — | Git Large File Storage |

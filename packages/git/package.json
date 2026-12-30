@@ -31,6 +31,15 @@
         "macos"
       ],
       "note": "Package configuration; may overwrite files, download plugins, or change system settings. Inspect source and preview before applying."
+    },
+    {
+      "path": "packages/git/scripts/config/git_dotfiles.sh",
+      "os": [
+        "ubuntu",
+        "debian",
+        "macos"
+      ],
+      "note": "Clones xwzliang/dotfiles if absent and symlinks ~/.gitconfig via install.sh --git-only (backing up an existing regular file)."
     }
   ],
   "configure": {
@@ -39,9 +48,31 @@
     "macos": "git-aliases"
   },
   "notes": [
+    "Default ./setup configure git applies built-in git-aliases only (preserving existing settings). Use ./setup configure git --recipe git-dotfiles to symlink ~/.gitconfig (including user.name and user.email) from xwzliang/dotfiles.",
     "Package methods and scripts migrated from the original repository. Availability varies by OS release and configured repositories; remote installation has not been verified during this redesign."
   ],
   "recipes": {
+    "git-dotfiles": {
+      "action": "configure",
+      "os": [
+        "debian",
+        "macos",
+        "ubuntu"
+      ],
+      "script": "packages/git/scripts/config/git_dotfiles.sh",
+      "interpreter": "bash",
+      "description": "Install ~/.gitconfig from xwzliang/dotfiles (user identity, aliases, editor, merge settings)",
+      "effects": "Clones https://github.com/xwzliang/dotfiles.git if missing (verifying origin), then runs install.sh --git-only to symlink ~/.gitconfig (backing up an existing regular file).",
+      "requires": [
+        "git"
+      ],
+      "parameters": {
+        "DOTFILES_DIR": {
+          "description": "Path to xwzliang/dotfiles checkout (defaults to $HOME/git/dotfiles)",
+          "required": false
+        }
+      }
+    },
     "git-setup": {
       "action": "configure",
       "os": [
