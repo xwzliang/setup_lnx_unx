@@ -8,7 +8,7 @@
       "os": [
         "macos"
       ],
-      "note": "Configures the current user's iMac SMB connections, selects Command Line Tools and enables the locate database if needed."
+      "note": "Configures iMac SMB connections, installs PyYAML, selects Command Line Tools and enables the locate database if needed."
     },
     {
       "path": "packages/macos-settings/scripts/config/imac_smb.py",
@@ -32,7 +32,7 @@
       "script": "packages/macos-settings/scripts/config/macos_setup.sh",
       "interpreter": "bash",
       "description": "Configure macOS settings",
-      "effects": "Sets file_ids_off=yes for the iMac in ~/Library/Preferences/nsmb.conf. May use sudo to select Command Line Tools and enable the locate database.",
+      "effects": "Sets file_ids_off=yes for the iMac in ~/Library/Preferences/nsmb.conf and installs PyYAML for the current user's python3 or active virtual environment. May use sudo to select Command Line Tools and enable the locate database.",
       "requires": [],
       "parameters": {}
     },

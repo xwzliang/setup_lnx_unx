@@ -46,7 +46,7 @@ def validate_recipes(item, root):
         for key, param in recipe["parameters"].items():
             if not re.fullmatch(r"[A-Z][A-Z0-9_]*", key) or not isinstance(param, dict):
                 raise ValueError(f"{name}: invalid parameter")
-            if key in {"REPO_ROOT", "PYTHON", "OS"}:
+            if key in {"REPO_ROOT", "PYTHON", "CLI_PYTHON", "OS"}:
                 raise ValueError(f"{name}: parameter {key} is reserved for the runner")
             if set(param) - {"description", "required", "default"} or not isinstance(param.get("description"), str):
                 raise ValueError(f"{name}: invalid parameter description")
@@ -190,7 +190,8 @@ def execute(operation, arguments, parameters, target):
             environment.pop("SETUP_" + key, None)
             if key in parameters or "default" in param:
                 environment["SETUP_" + key] = parameters.get(key, param.get("default", ""))
-        environment.update(SETUP_REPO_ROOT=str(ROOT), SETUP_PYTHON=python, SETUP_OS=target)
+        environment.update(SETUP_REPO_ROOT=str(ROOT), SETUP_PYTHON=python,
+                           SETUP_CLI_PYTHON=sys.executable, SETUP_OS=target)
         result = subprocess.run(script_command(recipe, arguments), cwd=working_directory(recipe),
                                 env=environment, check=False)
         if result.returncode:

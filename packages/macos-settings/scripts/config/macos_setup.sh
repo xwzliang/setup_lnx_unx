@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 
-# Configure Finder before the system-wide steps that may require sudo.
-"${SETUP_PYTHON:-python3}" "$(dirname -- "${BASH_SOURCE[0]}")/imac_smb.py"
+# Configure user preferences and Python before the steps that may require sudo.
+config_dir=$(dirname -- "${BASH_SOURCE[0]}")
+"${SETUP_PYTHON:-python3}" "$config_dir/imac_smb.py"
+"${SETUP_REPO_ROOT:-$config_dir/../../../..}/setup" install pyyaml --apply
 
 # Fix git: error: unable to locate xcodebuild
 if [ "$(xcode-select -p)" != /Library/Developer/CommandLineTools ]; then

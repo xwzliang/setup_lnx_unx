@@ -15,4 +15,7 @@ fi
 for package in git curl vim python3 tmux zsh; do
     "$SETUP_REPO_ROOT/setup" setup "$package" --apply
 done
+if [[ ${SETUP_OS:-} == macos ]]; then
+    "$SETUP_REPO_ROOT/setup" install pyyaml --apply
+fi
 "$SETUP_REPO_ROOT/setup" configure directories --apply

@@ -60,6 +60,9 @@ these recipes use the active virtual environment or a per-version environment
 under `~/.venvs/`. Only execution may create it. The runner sets `SETUP_PYTHON`,
 `VIRTUAL_ENV` and `PATH` for the child process and runs Python recipes with
 the selected interpreter. Other recipes use the CLI interpreter.
+`SETUP_CLI_PYTHON` always identifies the interpreter that launched setup.
+The macOS PyYAML recipe uses it to query the user's site directory and
+verify the import after installing with isolated pip.
 
 Scripts must resolve inside their owning package directory or its matching
 `setup_<name>/` workflow directory. Interpreters are `bash` (with
@@ -71,7 +74,8 @@ inputs and outputs. SSH recipes declare the OS of the computer running the CLI.
 A parameter may have a `default` string and/or `required: true`. The CLI validates
 keys, rejects unknown or duplicate values, and passes declared values as
 `SETUP_<NAME>`. Use those values as data and quote them inside scripts. Reserved
-runtime variables are `SETUP_REPO_ROOT`, `SETUP_PYTHON`, and `SETUP_OS`.
+runtime variables are `SETUP_REPO_ROOT`, `SETUP_PYTHON`, `SETUP_CLI_PYTHON`
+and `SETUP_OS`.
 
 Optional `arguments` metadata documents native script inputs. Use `prefix`
 to select a fixed subcommand when the script exposes several operations:
@@ -99,7 +103,8 @@ and prerequisites that cannot be checked mechanically.
 ## Maintenance checks
 
 Run the test suite with a Python interpreter that has PyYAML available for
-the Home Assistant migration tests.
+the Home Assistant migration tests. On macOS, `./setup install pyyaml --apply`
+installs it for the Python running setup.
 
 ```sh
 ./setup validate

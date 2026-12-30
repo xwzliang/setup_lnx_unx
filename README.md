@@ -248,10 +248,27 @@ original scripts are preserved in `4d99aa9` under `legacy/`.
 [Migration details](docs/migration.md) explain the behavioral changes;
 [maintaining the catalog](docs/maintaining.md) covers new recipes.
 
-## Validation without installing packages
+## Test prerequisites and validation
 
-Use a Python environment with PyYAML for the full test suite. The Home
-Assistant migration tests parse YAML locally using temporary fixtures.
+The Home Assistant migration tests need PyYAML. On macOS, both
+`./setup configure macos-settings --apply` and
+`./setup run workstation --recipe setup-ubuntu-mac --apply` install it
+automatically. To preview or install just this dependency, use
+
+```sh
+./setup install pyyaml
+./setup install pyyaml --apply
+```
+
+Run setup outside a virtual environment to make PyYAML available to the
+default `python3`. This macOS recipe uses setup's isolated pip to install
+into the invoking Python's user site. It requires Python 3.8+ with `venv`,
+`ensurepip` and an enabled user site. If a virtual environment is active,
+the recipe installs there instead. Setup skips the download when the YAML
+APIs already import. Otherwise it needs access to a Python package index.
+Rerun the recipe after switching Python minor versions.
+
+Run the checks with the same Python environment.
 
 ```sh
 python3 -m unittest discover -s tests -v

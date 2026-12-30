@@ -99,7 +99,7 @@
       "script": "packages/workstation/scripts/workflows/setup_Ubuntu_Mac.sh",
       "interpreter": "bash",
       "description": "setup ubuntu mac",
-      "effects": "Sets up workstation packages and directories. On macOS, also configures the current user's iMac SMB file IDs for Finder.",
+      "effects": "Sets up workstation packages and directories. On macOS, also configures iMac SMB file IDs and installs PyYAML for the current user's python3 or active virtual environment.",
       "requires": [],
       "parameters": {}
     }

@@ -1,0 +1,25 @@
+{
+  "name": "pyyaml",
+  "description": "YAML parser for the Python running setup on macOS",
+  "references": [
+    {
+      "path": "packages/pyyaml/scripts/install.py",
+      "os": ["macos"],
+      "note": "Uses isolated pip and verifies the YAML APIs used by the Home Assistant tests."
+    }
+  ],
+  "recipes": {
+    "default-python": {
+      "action": "install",
+      "os": ["macos"],
+      "script": "packages/pyyaml/scripts/install.py",
+      "interpreter": "python3",
+      "description": "Make PyYAML available to the Python running setup",
+      "effects": "If missing, installs PyYAML into the current user's Python site-packages or the active virtual environment. Verifies the import without changing system Python.",
+      "requires_venv": true,
+      "requires": [],
+      "parameters": {}
+    }
+  },
+  "defaults": {"install": {"macos": "default-python"}}
+}
