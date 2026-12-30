@@ -110,7 +110,8 @@ begin
     d['nameserver'] = ["https://1.1.1.1/dns-query##{group}"]
     d['direct-nameserver'] = domestic
     d['direct-nameserver-follow-policy'] = false
-    d['proxy-server-nameserver'] = domestic
+    # Sharing the array emits a YAML alias that Psych 4+ rejects on reload.
+    d['proxy-server-nameserver'] = domestic.dup
     d['default-nameserver'] = ['https://223.5.5.5/dns-query']
     %w[nameserver-policy proxy-server-nameserver-policy fallback fallback-filter].each { |k| d.delete(k) }
   end

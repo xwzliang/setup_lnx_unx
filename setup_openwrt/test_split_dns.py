@@ -26,7 +26,9 @@ class SplitDNS(unittest.TestCase):
             raw=Path(td)/'native.yaml'
             if native is not None: raw.write_text(json.dumps(native))
             r=subprocess.run(['ruby',str(HERE/'split_dns.rb'),str(path),str(opts),str(raw)],capture_output=True,text=True)
-            data=subprocess.check_output(['ruby','-ryaml','-rjson','-e','puts JSON.generate(YAML.load_file(ARGV[0]))',str(path)],text=True)
+            # Require output readable without aliases even on older Ruby versions.
+            data=subprocess.check_output(['ruby','-ryaml','-rjson','-e',
+                'puts JSON.generate(YAML.safe_load(File.read(ARGV[0])))',str(path)],text=True)
             return r.returncode,json.loads(data)
 
     def test_explicit_foreign_direct_preserved_unknown_proxied(self):
