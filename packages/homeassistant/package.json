@@ -19,7 +19,14 @@
     {"path": "packages/homeassistant/stereo/switch.py", "os": ["macos"], "note": "Run the handoff from Home Assistant Core."},
     {"path": "packages/homeassistant/stereo/stereo.yaml", "os": ["macos"], "note": "Provide two Home Assistant script actions."},
     {"path": "packages/homeassistant/stereo/stereo_win.yaml", "os": ["macos"], "note": "Optional Windows speaker script, toggle script, and virtual event automation."},
-    {"path": "packages/homeassistant/stereo/dashboard.json", "os": ["macos"], "note": "Optional two-button dashboard configuration."}
+    {"path": "packages/homeassistant/stereo/dashboard.json", "os": ["macos"], "note": "Optional two-button dashboard configuration."},
+    {"path": "packages/homeassistant/media/configure.py", "os": ["macos"], "note": "Coordinate the media-launch recipe from a Mac."},
+    {"path": "packages/homeassistant/media/deploy.py", "os": ["macos"], "note": "Install the media-launch configuration on HAOS with state-preserving reload."},
+    {"path": "packages/homeassistant/media/install_mac.py", "os": ["macos"], "note": "Install the Plezy helper and restricted SSH key on macminim2."},
+    {"path": "packages/homeassistant/media/mac.py", "os": ["macos"], "note": "Forced SSH command that runs plezy play on macminim2."},
+    {"path": "packages/homeassistant/media/win.ps1", "os": ["macos"], "note": "Forced SSH command that launches game.cmd in the active Windows session."},
+    {"path": "packages/homeassistant/media/media_launch.py", "os": ["macos"], "note": "Check reachability and trigger series or game launch from HA Core."},
+    {"path": "packages/homeassistant/media/media.example.json", "os": ["macos"], "note": "Example gitignored local config for series/game names and virtual events."}
   ],
   "recipes": {
     "provision-vm": {
@@ -141,6 +148,20 @@
       "arguments": {
         "minimum": 4,
         "usage": "--m2-address ADDRESS --m4-address ADDRESS [--win-address ADDRESS] [--win-host HOST] [--ha-host HOST]"
+      }
+    },
+    "media-launch": {
+      "action": "configure",
+      "os": ["macos"],
+      "script": "packages/homeassistant/media/configure.py",
+      "interpreter": "python3",
+      "description": "Configure virtual-event automations to play a Plezy series on macminim2 and launch a game on win",
+      "effects": "Installs a dedicated restricted SSH key on macminim2 and win, writes /config/media_config.json, /config/media_launch.py, and /config/packages/media.yaml, checks Core, and reloads shell commands, scripts, and automations while preserving live automation states.",
+      "requires": ["ssh", "scutil"],
+      "parameters": {},
+      "arguments": {
+        "minimum": 0,
+        "usage": "[--config PATH] [--mac-host HOST] [--win-host HOST] [--ha-host HOST]"
       }
     },
     "check-mcp": {

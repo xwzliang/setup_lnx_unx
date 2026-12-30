@@ -1,0 +1,10 @@
+{
+  "series": {
+    "name": "神烦",
+    "event": "play_series"
+  },
+  "game": {
+    "name": "gtave",
+    "event": "start_game"
+  }
+}

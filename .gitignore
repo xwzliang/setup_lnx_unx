@@ -4,6 +4,8 @@
 
 # Private Home Assistant / DHCP inventory
 setup_openwrt/iot_devices.json
+# Local Home Assistant media/game launch targets (copy from media.example.json)
+packages/homeassistant/media/media.json
 # Preserve the already-versioned legacy Compose environment file after relocation.
 !packages/nextcloud/scripts/macos/nextcloud/.env
 __pycache__/

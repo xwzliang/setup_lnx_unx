@@ -231,6 +231,37 @@ any automation whose state flipped (for example, entries with `initial_state`
 in `automations.yaml`). Before editing automation YAML, sync live enabled/disabled
 states from Home Assistant first so manual toggles are not lost.
 
+## Play a series on macminim2 and launch a game on Windows
+
+The `media-launch` recipe installs two Xiaomi virtual-event automations
+listening on `event.xiaomi_cn_1180424385_hub1_virtual_event_e_4_1`:
+
+- `media_play_series` (default event `play_series`): runs `plezy play <series>`
+  on `macminim2` via a dedicated restricted SSH key (`/config/.ssh/media_ed25519`).
+- `media_start_game` (default event `start_game`): launches
+  `C:\Users\broliang\git\setup_windows\game.cmd <game>` in the logged-in
+  Windows desktop session on `win` via an interactive scheduled task
+  (`HaMediaLaunchGame`).
+
+Copy the example config to the gitignored local file and customize the series
+name, game alias, or virtual event names:
+
+```sh
+cp packages/homeassistant/media/media.example.json \
+  packages/homeassistant/media/media.json
+./setup configure homeassistant --recipe media-launch
+./setup configure homeassistant --recipe media-launch --apply
+```
+
+Run from macOS with key-based SSH to `ha`, `macminim2`, and `win` (plus
+`plezy` at `~/.local/bin/plezy` on `macminim2` and
+`C:\Users\broliang\git\setup_windows\game.cmd` on `win`). Both scripts check
+SSH reachability first and exit with status 2 when the target host is offline,
+prompting the XiaoAI speaker (`notify.xiaomi_cn_795725149_lx06_play_text_a_5_1`)
+to announce that the machine is offline. Deploying uses
+`setup_homeassistant/automation_remote.py` to preserve live `automation.*`
+enabled/disabled states across `automation.reload`.
+
 ## Configure Bluetooth passthrough and integration
 
 Use `configure-bluetooth` from a Debian, Ubuntu, or macOS workstation with
