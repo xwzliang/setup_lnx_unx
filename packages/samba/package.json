@@ -34,6 +34,20 @@
         "debian"
       ],
       "note": "Migrated workflow; inspect prerequisites, pinned versions, paths, and side effects before applying."
+    },
+    {
+      "path": "packages/samba/scripts/macos/omv_agent.py",
+      "os": [
+        "macos"
+      ],
+      "note": "Install or remove the current user's OMV reconnect LaunchAgent."
+    },
+    {
+      "path": "packages/samba/scripts/macos/omv.m",
+      "os": [
+        "macos"
+      ],
+      "note": "Native OMV mount check built by the omv-reconnect recipe. See packages/samba/README.md."
     }
   ],
   "notes": [
@@ -98,6 +112,49 @@
         "systemctl"
       ],
       "parameters": {}
+    },
+    "omv-reconnect": {
+      "action": "configure",
+      "os": [
+        "macos"
+      ],
+      "script": "packages/samba/scripts/macos/omv_agent.py",
+      "interpreter": "python3",
+      "description": "Keep /Volumes/omv mounted for the logged-in Mac user",
+      "effects": "Compiles a NetFS helper and installs a per-user LaunchAgent that retries missing mounts every minute using the saved login.",
+      "requires": [
+        "clang",
+        "launchctl"
+      ],
+      "parameters": {},
+      "arguments": {
+        "prefix": [
+          "install"
+        ],
+        "minimum": 0,
+        "usage": ""
+      }
+    },
+    "remove-omv-reconnect": {
+      "action": "remove",
+      "os": [
+        "macos"
+      ],
+      "script": "packages/samba/scripts/macos/omv_agent.py",
+      "interpreter": "python3",
+      "description": "Stop automatic OMV reconnection",
+      "effects": "Unloads and removes the per-user LaunchAgent and helper, preserving the share and log.",
+      "requires": [
+        "launchctl"
+      ],
+      "parameters": {},
+      "arguments": {
+        "prefix": [
+          "remove"
+        ],
+        "minimum": 0,
+        "usage": ""
+      }
     }
   },
   "defaults": {

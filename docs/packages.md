@@ -218,7 +218,7 @@ Package availability depends on the OS release and configured repositories.
 | [rope](../packages/rope/package.json) | ubuntu: pip, debian: pip, macos: pip | — | a python refactoring library |
 | [ruby-full](../packages/ruby-full/package.json) | ubuntu: apt, debian: apt | — | Ruby full |
 | [rust](../packages/rust/package.json) | 1 install script(s) | — | Rust |
-| [samba](../packages/samba/package.json) | ubuntu: apt, debian: apt | 3 configure/workflow script(s) | SMB file sharing and mounts |
+| [samba](../packages/samba/package.json) | ubuntu: apt, debian: apt | 5 configure/workflow script(s) | SMB file sharing and mounts |
 | [scala](../packages/scala/package.json) | ubuntu: apt, macos: brew | — | Scala is a Java-compatible programming language with many modern language features |
 | [scikit-learn](../packages/scikit-learn/package.json) | ubuntu: pip, debian: pip, macos: pip | — | machine learning in Python |
 | [scrot](../packages/scrot/package.json) | ubuntu: apt, debian: apt | — | command line screen capture utility |
